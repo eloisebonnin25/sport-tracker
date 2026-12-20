@@ -3,6 +3,21 @@
   margin: 0 auto;
   min-height: 100dvh;
   padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Zones système (heure, batterie, Dynamic Island) : 0 sur Android / PC.
+   Ce bandeau fixe masque le contenu qui défile derrière la barre d'état. */
+.safe-top-cover {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+  z-index: 5;
+  pointer-events: none;
 }
 
 main {
@@ -164,7 +179,7 @@ main {
   gap: 12px;
   padding: 16px 0 8px;
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top);
   background: var(--bg);
   z-index: 2;
 }

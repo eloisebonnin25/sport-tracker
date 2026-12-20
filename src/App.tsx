@@ -23,6 +23,7 @@ function Shell() {
 
   return (
     <div className="app">
+      <div className="safe-top-cover" aria-hidden="true" />
       <main>
         {tab === 'today' && <TodayView />}
         {tab === 'journal' && <JournalView />}
