@@ -1,10 +1,13 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
+const CLOSE_DISTANCE = 90
+
 /**
- * Fenêtre qui monte du bas (bottom sheet) :
+ * Fenêtre qui monte du bas :
  * - verrouille le défilement de la page derrière ;
- * - se cale sur la zone réellement visible (au-dessus du clavier sur mobile) ;
- * - se ferme au tap sur le fond ou avec Échap.
+ * - se cale sur la zone visible, juste au-dessus du clavier ;
+ * - garde le champ en cours de saisie visible ;
+ * - se ferme par glissement vers le bas, tap sur le fond ou Échap.
  */
 export function Sheet({
   title,
@@ -16,8 +19,10 @@ export function Sheet({
   children: ReactNode
 }) {
   const backdropRef = useRef<HTMLDivElement>(null)
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const drag = useRef({ startY: 0, active: false, moved: 0 })
 
-  // Verrouillage du scroll de la page (méthode fiable aussi sur iOS).
+  // Verrouillage du scroll de la page (fiable aussi sur iOS).
   useEffect(() => {
     const y = window.scrollY
     const style = document.body.style
@@ -30,6 +35,32 @@ export function Sheet({
       style.top = prev.top
       style.width = prev.width
       window.scrollTo(0, y)
+    }
+  }, [])
+
+  // Garde le champ actif visible dans la fenêtre (le clavier la réduit).
+  useEffect(() => {
+    const sheet = sheetRef.current
+    if (!sheet) return
+    const reveal = () => {
+      const active = document.activeElement
+      if (!(active instanceof HTMLElement) || !sheet.contains(active)) return
+      const top = active.getBoundingClientRect().top - sheet.getBoundingClientRect().top
+      sheet.scrollTo({
+        top: Math.max(0, sheet.scrollTop + top - sheet.clientHeight * 0.28),
+        behavior: 'smooth',
+      })
+    }
+    const onFocus = () => {
+      window.setTimeout(reveal, 60)
+      window.setTimeout(reveal, 400) // après l'animation du clavier
+    }
+    sheet.addEventListener('focusin', onFocus)
+    const vv = window.visualViewport
+    vv?.addEventListener('resize', reveal)
+    return () => {
+      sheet.removeEventListener('focusin', onFocus)
+      vv?.removeEventListener('resize', reveal)
     }
   }, [])
 
@@ -57,15 +88,55 @@ export function Sheet({
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  const onPointerDown = (e: React.PointerEvent) => {
+    const target = e.target as HTMLElement
+    if (target.closest('button, input, textarea')) return
+    if (!target.closest('.sheet-handle, .sheet-head')) return
+    drag.current = { startY: e.clientY, active: true, moved: 0 }
+    sheetRef.current?.setPointerCapture(e.pointerId)
+  }
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!drag.current.active) return
+    const dy = Math.max(0, e.clientY - drag.current.startY)
+    drag.current.moved = dy
+    const sheet = sheetRef.current
+    if (!sheet) return
+    sheet.style.transition = 'none'
+    sheet.style.transform = `translateY(${dy}px)`
+  }
+
+  const onPointerUp = () => {
+    if (!drag.current.active) return
+    drag.current.active = false
+    const sheet = sheetRef.current
+    if (!sheet) return
+    sheet.style.transition = 'transform .2s ease'
+    if (drag.current.moved > CLOSE_DISTANCE) {
+      sheet.style.transform = 'translateY(110%)'
+      window.setTimeout(onClose, 180)
+    } else {
+      sheet.style.transform = ''
+    }
+  }
+
   return (
     <div ref={backdropRef} className="sheet-backdrop" onClick={onClose}>
       <div
+        ref={sheetRef}
         className="sheet"
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
       >
+        <div className="sheet-handle" aria-hidden="true">
+          <span />
+        </div>
         <div className="sheet-head">
           <h2>{title}</h2>
           <button type="button" className="primary" onClick={onClose}>
