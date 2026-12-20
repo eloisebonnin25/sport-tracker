@@ -31,8 +31,14 @@ main {
   color: var(--muted);
 }
 
+/* En-tête fixe sous la barre d'état, commun à tous les onglets
+   (Journal et Stats utilisent .month-nav, avec le même comportement). */
 .view-header {
-  padding: 20px 0 12px;
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 2;
+  background: var(--bg);
+  padding: 16px 0 10px;
 }
 .view-header h1,
 .month-nav h1 {
@@ -429,6 +435,100 @@ button.danger {
 .month-table td.zero {
   color: var(--muted);
   opacity: 0.4;
+}
+
+/* ---------- Profil ---------- */
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--black);
+  color: var(--bg);
+  font-size: 1.5rem;
+  flex: none;
+}
+.profile-card strong {
+  display: block;
+}
+.profile-card span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.soon-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.soon-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+}
+.soon-list li b {
+  color: var(--text);
+  font-weight: 600;
+}
+.badge {
+  margin-left: auto;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+/* ---------- Format des fichiers ---------- */
+.format-box {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 10px 0 14px;
+  font-size: 0.85rem;
+}
+.format-box ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.format-box details {
+  margin-top: 10px;
+}
+.format-box summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.format-box pre {
+  margin: 8px 0 0;
+  padding: 10px;
+  background: var(--bg);
+  border-radius: 10px;
+  overflow-x: auto;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+.msg-error {
+  color: #dc2626;
 }
 
 /* ---------- Settings ---------- */
