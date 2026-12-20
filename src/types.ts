@@ -1,35 +1,76 @@
-export interface Category {
+/**
+ * Modèle de données v2 : on coche un TYPE DE SÉANCE (Salle, Running…), dont le
+ * modèle (kind) décide des champs facultatifs à remplir.
+ */
+export type SessionKind = 'simple' | 'duration' | 'endurance' | 'strength'
+
+export interface SessionType {
   id: string
   label: string
   color: string
+  kind: SessionKind
+  /** Groupes musculaires proposés (kind = strength). */
+  groups?: string[]
+}
+
+/** Détails facultatifs d'une séance. Une séance cochée sans détail = {}. */
+export interface SessionData {
+  groups?: string[]
+  durationMin?: number
+  distanceKm?: number
+  // Étape suivante : exercises?: { name; sets: { reps; weightKg }[] }[]
 }
 
 /** Une journée. N'existe que si au moins une info est renseignée. */
 export interface Entry {
   /** Clé locale "YYYY-MM-DD" */
   date: string
-  /** ids des catégories cochées */
-  done: string[]
+  /** typeId -> détails. Présence de la clé = séance faite ce jour-là. */
+  sessions: Record<string, SessionData>
   weight?: number
   note?: string
 }
 
 export interface BackupFile {
   app: 'sport-tracker'
-  version: 1
+  version: 2
   exportedAt: string
-  categories: Category[]
+  types: SessionType[]
   entries: Entry[]
 }
 
-export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'dos', label: 'Dos', color: '#3b82f6' },
-  { id: 'bras', label: 'Bras', color: '#ef4444' },
-  { id: 'epaules', label: 'Épaules', color: '#f59e0b' },
-  { id: 'abdos', label: 'Abdos', color: '#10b981' },
-  { id: 'fesses', label: 'Fesses', color: '#ec4899' },
-  { id: 'jambes', label: 'Jambes', color: '#8b5cf6' },
-  { id: 'run', label: 'Run', color: '#06b6d4' },
-  { id: 'yoga', label: 'Yoga', color: '#84cc16' },
-  { id: 'equitation', label: 'Équitation', color: '#a16207' },
+/* ---------- Ancien format (v1 : une case par groupe musculaire) ---------- */
+export interface LegacyCategory {
+  id: string
+  label: string
+  color: string
+}
+export interface LegacyEntry {
+  date: string
+  done: string[]
+  weight?: number
+  note?: string
+}
+
+export const DEFAULT_TYPES: SessionType[] = [
+  {
+    id: 'salle',
+    label: 'Salle',
+    color: '#3b82f6',
+    kind: 'strength',
+    groups: ['Dos', 'Pecs', 'Épaules', 'Bras', 'Abdos', 'Fesses', 'Jambes'],
+  },
+  { id: 'run', label: 'Running', color: '#06b6d4', kind: 'endurance' },
+  { id: 'velo', label: 'Vélo', color: '#f59e0b', kind: 'endurance' },
+  { id: 'yoga', label: 'Yoga', color: '#84cc16', kind: 'duration' },
+  { id: 'equitation', label: 'Équitation', color: '#a16207', kind: 'duration' },
+]
+
+export const NEW_TYPE_COLORS = [
+  '#ef4444',
+  '#8b5cf6',
+  '#ec4899',
+  '#10b981',
+  '#f97316',
+  '#0ea5e9',
 ]

@@ -1,30 +1,57 @@
 import { useRef, useState } from 'react'
+import { migrateLegacy } from '../migrate'
+import { KINDS } from '../sessions'
 import { useStore } from '../store'
-import type { BackupFile, Category } from '../types'
+import {
+  NEW_TYPE_COLORS,
+  type BackupFile,
+  type LegacyCategory,
+  type LegacyEntry,
+  type SessionKind,
+  type SessionType,
+} from '../types'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const KIND_IDS = Object.keys(KINDS) as SessionKind[]
 
 const EXAMPLE = `{
   "app": "sport-tracker",
-  "version": 1,
+  "version": 2,
   "exportedAt": "2027-01-15T18:30:00.000Z",
-  "categories": [
-    { "id": "dos", "label": "Dos", "color": "#3b82f6" },
-    { "id": "yoga", "label": "Yoga", "color": "#84cc16" }
+  "types": [
+    {
+      "id": "salle", "label": "Salle", "color": "#3b82f6",
+      "kind": "strength", "groups": ["Dos", "Bras"]
+    },
+    { "id": "velo", "label": "Vélo", "color": "#f59e0b", "kind": "endurance" }
   ],
   "entries": [
     {
       "date": "2027-01-14",
-      "done": ["dos", "yoga"],
+      "sessions": {
+        "salle": { "groups": ["Dos"], "durationMin": 65 },
+        "velo": { "distanceKm": 22.5, "durationMin": 55 }
+      },
       "weight": 58.4,
       "note": "1ère traction !"
     }
   ]
 }`
 
-/** Vérifie le fichier et renvoie un message d'erreur précis si quelque chose cloche. */
+const isStr = (x: unknown): x is string => typeof x === 'string'
+
+function validateEntryCommon(e: { date?: unknown; weight?: unknown; note?: unknown }) {
+  if (!isStr(e?.date) || !DATE_RE.test(e.date))
+    throw new Error(`Date invalide : « ${String(e?.date)} » (format AAAA-MM-JJ).`)
+  if (e.weight !== undefined && typeof e.weight !== 'number')
+    throw new Error(`Le jour ${e.date} : "weight" doit être un nombre.`)
+  if (e.note !== undefined && !isStr(e.note))
+    throw new Error(`Le jour ${e.date} : "note" doit être du texte.`)
+}
+
+/** Vérifie le fichier ; accepte le format actuel (v2) et l'ancien (v1, converti). */
 function parseBackup(text: string): BackupFile {
-  let data: Partial<BackupFile>
+  let data: Record<string, unknown>
   try {
     data = JSON.parse(text)
   } catch {
@@ -34,32 +61,170 @@ function parseBackup(text: string): BackupFile {
     throw new Error(
       'Ce fichier ne vient pas de cette appli (il doit contenir "app": "sport-tracker"). Utilise un fichier créé avec « Exporter ».',
     )
+
+  // --- Ancien format : une case par groupe musculaire ---
+  if (data.version === 1) {
+    const cats = data.categories as LegacyCategory[]
+    const entries = data.entries as LegacyEntry[]
+    if (!Array.isArray(cats) || !Array.isArray(entries))
+      throw new Error('Ancien fichier invalide ("categories" et "entries" attendus).')
+    for (const e of entries) {
+      validateEntryCommon(e)
+      if (!Array.isArray(e.done) || !e.done.every(isStr))
+        throw new Error(`Le jour ${e.date} : "done" doit être une liste.`)
+    }
+    const m = migrateLegacy(cats, entries)
+    return {
+      app: 'sport-tracker',
+      version: 2,
+      exportedAt: String(data.exportedAt ?? ''),
+      ...m,
+    }
+  }
+
+  if (data.version !== 2) throw new Error('Version de fichier non reconnue.')
+
+  const types = data.types as SessionType[]
+  const entries = data.entries as BackupFile['entries']
   if (
-    !Array.isArray(data.categories) ||
-    !data.categories.every(
-      (c) =>
-        typeof c?.id === 'string' &&
-        typeof c?.label === 'string' &&
-        typeof c?.color === 'string',
+    !Array.isArray(types) ||
+    !types.every(
+      (t) =>
+        isStr(t?.id) &&
+        isStr(t?.label) &&
+        isStr(t?.color) &&
+        KIND_IDS.includes(t?.kind as SessionKind),
     )
   )
-    throw new Error('Liste "categories" invalide (id, label et color attendus).')
-  if (!Array.isArray(data.entries)) throw new Error('Liste "entries" manquante.')
-  for (const e of data.entries) {
-    if (typeof e?.date !== 'string' || !DATE_RE.test(e.date))
-      throw new Error(`Date invalide : « ${String(e?.date)} » (format AAAA-MM-JJ).`)
-    if (!Array.isArray(e.done) || !e.done.every((x) => typeof x === 'string'))
-      throw new Error(`Le jour ${e.date} : "done" doit être une liste d'identifiants.`)
-    if (e.weight !== undefined && typeof e.weight !== 'number')
-      throw new Error(`Le jour ${e.date} : "weight" doit être un nombre.`)
-    if (e.note !== undefined && typeof e.note !== 'string')
-      throw new Error(`Le jour ${e.date} : "note" doit être du texte.`)
+    throw new Error(
+      'Liste "types" invalide (id, label, color et kind attendus ; kind : ' +
+        KIND_IDS.join(', ') +
+        ').',
+    )
+  if (!Array.isArray(entries)) throw new Error('Liste "entries" manquante.')
+  for (const e of entries) {
+    validateEntryCommon(e)
+    if (typeof e.sessions !== 'object' || e.sessions === null || Array.isArray(e.sessions))
+      throw new Error(`Le jour ${e.date} : "sessions" doit être un objet.`)
   }
-  return data as BackupFile
+  return data as unknown as BackupFile
+}
+
+/** Édition d'un type de séance : nom, couleur, modèle, groupes musculaires. */
+function TypeEditor({
+  type,
+  index,
+  count,
+  onChange,
+  onMove,
+  onRemove,
+}: {
+  type: SessionType
+  index: number
+  count: number
+  onChange: (patch: Partial<SessionType>) => void
+  onMove: (delta: number) => void
+  onRemove: () => void
+}) {
+  const [newGroup, setNewGroup] = useState('')
+  const groups = type.groups ?? []
+
+  const addGroup = () => {
+    const g = newGroup.trim()
+    if (!g || groups.some((x) => x.toLowerCase() === g.toLowerCase())) return
+    onChange({ groups: [...groups, g] })
+    setNewGroup('')
+  }
+
+  return (
+    <li className="type-card">
+      <div className="type-row">
+        <input
+          type="color"
+          value={type.color}
+          onChange={(e) => onChange({ color: e.target.value })}
+          aria-label={`Couleur de ${type.label}`}
+        />
+        <input
+          type="text"
+          value={type.label}
+          onChange={(e) => onChange({ label: e.target.value })}
+        />
+        <button
+          type="button"
+          disabled={index === 0}
+          onClick={() => onMove(-1)}
+          aria-label="Monter"
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          disabled={index === count - 1}
+          onClick={() => onMove(1)}
+          aria-label="Descendre"
+        >
+          ↓
+        </button>
+        <button type="button" className="danger" onClick={onRemove} aria-label="Supprimer">
+          ✕
+        </button>
+      </div>
+
+      <label className="kind-select">
+        <span>Modèle</span>
+        <select
+          value={type.kind}
+          onChange={(e) => {
+            const kind = e.target.value as SessionKind
+            onChange({ kind, groups: kind === 'strength' ? (type.groups ?? []) : type.groups })
+          }}
+        >
+          {KIND_IDS.map((k) => (
+            <option key={k} value={k}>
+              {KINDS[k].label} — {KINDS[k].help}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {type.kind === 'strength' && (
+        <div className="groups-editor">
+          <span className="hint">Groupes musculaires proposés :</span>
+          <div className="chips">
+            {groups.map((g) => (
+              <span key={g} className="chip removable">
+                {g}
+                <button
+                  type="button"
+                  aria-label={`Retirer ${g}`}
+                  onClick={() => onChange({ groups: groups.filter((x) => x !== g) })}
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+          <div className="add-group">
+            <input
+              type="text"
+              placeholder="Ex. Avant-bras, Haut du corps…"
+              value={newGroup}
+              onChange={(e) => setNewGroup(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && addGroup()}
+            />
+            <button type="button" className="secondary" onClick={addGroup}>
+              Ajouter
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
+  )
 }
 
 export function SettingsView() {
-  const { categories, setCategories, exportBackup, importBackup, entries } = useStore()
+  const { types, setTypes, exportBackup, importBackup, entries } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
   const [isError, setIsError] = useState(false)
@@ -68,28 +233,29 @@ export function SettingsView() {
     setIsError(error)
   }
 
-  const update = (id: string, patch: Partial<Category>) =>
-    setCategories(categories.map((c) => (c.id === id ? { ...c, ...patch } : c)))
+  const update = (id: string, patch: Partial<SessionType>) =>
+    setTypes(types.map((t) => (t.id === id ? { ...t, ...patch } : t)))
 
   const move = (index: number, delta: number) => {
-    const next = [...categories]
+    const next = [...types]
     const target = index + delta
     if (target < 0 || target >= next.length) return
     ;[next[index], next[target]] = [next[target], next[index]]
-    setCategories(next)
+    setTypes(next)
   }
 
-  const remove = (c: Category) => {
-    const used = Object.values(entries).filter((e) => e.done.includes(c.id)).length
+  const remove = (t: SessionType) => {
+    const used = Object.values(entries).filter((e) => t.id in e.sessions).length
     const warn = used
-      ? `« ${c.label} » est utilisée sur ${used} jour(s). Elle disparaîtra de l'affichage. Supprimer ?`
-      : `Supprimer « ${c.label} » ?`
-    if (confirm(warn)) setCategories(categories.filter((x) => x.id !== c.id))
+      ? `« ${t.label} » est utilisée sur ${used} jour(s). Elle disparaîtra de l'affichage. Supprimer ?`
+      : `Supprimer « ${t.label} » ?`
+    if (confirm(warn)) setTypes(types.filter((x) => x.id !== t.id))
   }
 
   const add = () => {
-    const id = `cat-${Date.now().toString(36)}`
-    setCategories([...categories, { id, label: 'Nouveau', color: '#64748b' }])
+    const id = `type-${Date.now().toString(36)}`
+    const color = NEW_TYPE_COLORS[types.length % NEW_TYPE_COLORS.length]
+    setTypes([...types, { id, label: 'Nouvelle séance', color, kind: 'simple' }])
   }
 
   const doExport = () => {
@@ -109,7 +275,7 @@ export function SettingsView() {
       const data = parseBackup(await file.text())
       if (
         !confirm(
-          `Remplacer TOUTES les données actuelles par ce fichier (${data.entries.length} jour(s), ${data.categories.length} catégorie(s)) ?`,
+          `Remplacer TOUTES les données actuelles par ce fichier (${data.entries.length} jour(s), ${data.types.length} type(s) de séance) ?`,
         )
       )
         return
@@ -126,40 +292,26 @@ export function SettingsView() {
         <h1>Réglages</h1>
       </header>
 
-      <h2 className="section-title">Catégories</h2>
-      <ul className="cat-edit">
-        {categories.map((c, i) => (
-          <li key={c.id}>
-            <input
-              type="color"
-              value={c.color}
-              onChange={(e) => update(c.id, { color: e.target.value })}
-              aria-label={`Couleur de ${c.label}`}
-            />
-            <input
-              type="text"
-              value={c.label}
-              onChange={(e) => update(c.id, { label: e.target.value })}
-            />
-            <button type="button" onClick={() => move(i, -1)} aria-label="Monter">
-              ↑
-            </button>
-            <button type="button" onClick={() => move(i, 1)} aria-label="Descendre">
-              ↓
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => remove(c)}
-              aria-label="Supprimer"
-            >
-              ✕
-            </button>
-          </li>
+      <h2 className="section-title">Types de séance</h2>
+      <p className="hint">
+        Crée tes types (Salle, Running, Vélo…). Le modèle décide des infos facultatives à
+        remplir pour chaque séance.
+      </p>
+      <ul className="type-list">
+        {types.map((t, i) => (
+          <TypeEditor
+            key={t.id}
+            type={t}
+            index={i}
+            count={types.length}
+            onChange={(patch) => update(t.id, patch)}
+            onMove={(d) => move(i, d)}
+            onRemove={() => remove(t)}
+          />
         ))}
       </ul>
       <button type="button" className="secondary" onClick={add}>
-        + Ajouter une catégorie
+        + Ajouter un type de séance
       </button>
 
       <h2 className="section-title">Données</h2>
@@ -173,12 +325,13 @@ export function SettingsView() {
         <ul>
           <li>
             <b>Exporter</b> : télécharge un fichier <code>.json</code> nommé{' '}
-            <code>suivi-sport-AAAA-MM-JJ.json</code> avec tes catégories et tous tes
+            <code>suivi-sport-AAAA-MM-JJ.json</code> avec tes types de séance et tous tes
             jours.
           </li>
           <li>
-            <b>Importer</b> : choisis un fichier <code>.json</code> créé par « Exporter »
-            (sur cet appareil ou un autre).
+            <b>Importer</b> : choisis un fichier <code>.json</code> créé par « Exporter ».
+            Les anciens fichiers (version « une case par muscle ») sont convertis
+            automatiquement.
           </li>
           <li>
             <b>Attention</b> : l'import <b>remplace</b> toutes les données actuelles.
@@ -190,11 +343,16 @@ export function SettingsView() {
           <pre>{EXAMPLE}</pre>
           <ul>
             <li>
-              <code>date</code> : AAAA-MM-JJ. <code>done</code> : identifiants des
-              catégories cochées (<code>id</code>).
+              <code>date</code> : AAAA-MM-JJ. <code>sessions</code> : une entrée par séance
+              faite, avec l'identifiant (<code>id</code>) du type.
             </li>
             <li>
-              <code>weight</code> (nombre, en kg) et <code>note</code> (texte) sont
+              <code>kind</code> : <code>simple</code>, <code>duration</code>,{' '}
+              <code>endurance</code> ou <code>strength</code>.
+            </li>
+            <li>
+              <code>groups</code>, <code>durationMin</code> (minutes),{' '}
+              <code>distanceKm</code>, <code>weight</code> (kg) et <code>note</code> sont
               facultatifs.
             </li>
           </ul>

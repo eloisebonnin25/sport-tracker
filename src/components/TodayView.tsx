@@ -1,4 +1,5 @@
 import { formatLong, fromKey, useTodayKey } from '../dates'
+import { hasSession } from '../sessions'
 import { useStore } from '../store'
 import { EntryForm } from './EntryForm'
 
@@ -8,11 +9,11 @@ export function TodayView() {
 
   const prefix = today.slice(0, 7)
   const sessionsThisMonth = Object.values(entries).filter(
-    (e) => e.date.startsWith(prefix) && e.done.length > 0,
+    (e) => e.date.startsWith(prefix) && hasSession(e),
   ).length
   const year = fromKey(today).getFullYear()
   const sessionsThisYear = Object.values(entries).filter(
-    (e) => e.date.startsWith(`${year}-`) && e.done.length > 0,
+    (e) => e.date.startsWith(`${year}-`) && hasSession(e),
   ).length
 
   return (
@@ -28,7 +29,7 @@ export function TodayView() {
       <div className="summary">
         <div>
           <strong>{sessionsThisMonth}</strong>
-          <span>séance{sessionsThisMonth > 1 ? 's' : ''} ce mois</span>
+          <span>jour{sessionsThisMonth > 1 ? 's' : ''} de sport ce mois</span>
         </div>
         <div>
           <strong>{sessionsThisYear}</strong>

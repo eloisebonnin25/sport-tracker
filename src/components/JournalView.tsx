@@ -7,6 +7,7 @@ import {
   monthName,
   useTodayKey,
 } from '../dates'
+import { hasSession, summarize } from '../sessions'
 import { useStore } from '../store'
 import { EntryForm } from './EntryForm'
 import { Sheet } from './Sheet'
@@ -14,7 +15,7 @@ import { Sheet } from './Sheet'
 /** Équivalent d'une feuille "Suivi 20XX" : un mois à la fois, un jour par ligne. */
 export function JournalView() {
   const today = useTodayKey()
-  const { entries, categories } = useStore()
+  const { entries, types } = useStore()
   const [year, setYear] = useState(() => fromKey(today).getFullYear())
   const [month, setMonth] = useState(() => fromKey(today).getMonth())
   const [editing, setEditing] = useState<string | null>(null)
@@ -32,11 +33,11 @@ export function JournalView() {
     todayRef.current?.scrollIntoView({ block: 'center' })
   }, [year, month])
 
-  const totals = categories.map((c) => ({
-    ...c,
-    count: keys.filter((k) => entries[k]?.done.includes(c.id)).length,
+  const totals = types.map((t) => ({
+    ...t,
+    count: keys.filter((k) => entries[k] && t.id in entries[k].sessions).length,
   }))
-  const sessions = keys.filter((k) => (entries[k]?.done.length ?? 0) > 0).length
+  const sessions = keys.filter((k) => hasSession(entries[k])).length
 
   return (
     <section className="view">
@@ -54,7 +55,7 @@ export function JournalView() {
 
       <div className="totals">
         <span className="sessions-pill">
-          {sessions} séance{sessions > 1 ? 's' : ''}
+          {sessions} jour{sessions > 1 ? 's' : ''} de sport
         </span>
         {totals
           .filter((t) => t.count > 0)
@@ -69,7 +70,7 @@ export function JournalView() {
         {keys.map((k) => {
           const e = entries[k]
           const isToday = k === today
-          const trained = (e?.done.length ?? 0) > 0
+          const trained = hasSession(e)
           const d = fromKey(k)
           return (
             <li key={k}>
@@ -85,18 +86,16 @@ export function JournalView() {
                 </span>
                 <span className="day-body">
                   <span className="dots">
-                    {e?.done.map((id) => {
-                      const c = categories.find((x) => x.id === id)
-                      return c ? (
-                        <span
-                          key={id}
-                          className="tag"
-                          style={{ background: c.color }}
-                        >
-                          {c.label}
-                        </span>
-                      ) : null
-                    })}
+                    {types
+                      .filter((t) => e && t.id in e.sessions)
+                      .map((t) => {
+                        const details = summarize(t, e!.sessions[t.id])
+                        return (
+                          <span key={t.id} className="tag" style={{ background: t.color }}>
+                            {[t.label, ...details].join(' · ')}
+                          </span>
+                        )
+                      })}
                   </span>
                   {e?.note && <span className="day-note">{e.note}</span>}
                 </span>

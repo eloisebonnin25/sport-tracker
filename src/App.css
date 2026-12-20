@@ -561,38 +561,178 @@ button.danger {
 }
 
 /* ---------- Settings ---------- */
-.cat-edit {
+.type-list {
   list-style: none;
   margin: 0 0 12px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
-.cat-edit li {
+.type-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.type-row {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.cat-edit input[type='text'] {
+.type-row input[type='text'],
+.add-group input,
+.kind-select select {
   flex: 1;
   min-width: 0;
-  padding: 10px;
+  padding: 9px 10px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: var(--card);
+  background: var(--bg);
 }
-.cat-edit input[type='color'] {
-  width: 40px;
-  height: 40px;
+.type-row input[type='color'] {
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 0;
   background: none;
+  flex: none;
 }
-.cat-edit button {
-  width: 36px;
-  height: 36px;
+.type-row button {
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   border: 1px solid var(--line);
+  background: var(--bg);
+  flex: none;
+}
+.type-row button:disabled {
+  opacity: 0.35;
+}
+.kind-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.kind-select select {
+  color: var(--text);
+  font-size: 0.85rem;
+}
+.groups-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.add-group {
+  display: flex;
+  gap: 6px;
+}
+.add-group button {
+  flex: none;
+}
+
+/* ---------- Détails de séance (formulaire d'une journée) ---------- */
+.session-card {
+  margin-top: 12px;
+  padding: 12px;
   background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--cat);
+  border-radius: 12px;
+}
+.session-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+.session-title .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cat);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.85rem;
+}
+.chip.on {
+  background: var(--cat);
+  border-color: var(--cat);
+  color: #fff;
+  font-weight: 600;
+}
+.chip.removable {
+  padding-right: 6px;
+}
+.chip.removable button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  padding: 2px 4px;
+}
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.num-field span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.num-field input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 1rem;
+}
+.computed {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ---------- Stats : endurance ---------- */
+.endurance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.endurance-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid;
+  border-radius: 12px;
+  font-size: 0.85rem;
+}
+.endurance-card span {
+  color: var(--muted);
 }

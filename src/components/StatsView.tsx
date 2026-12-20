@@ -9,11 +9,12 @@ import {
   YAxis,
 } from 'recharts'
 import { fromKey, monthNameShort, useTodayKey } from '../dates'
+import { fmtNum, formatDuration, hasSession } from '../sessions'
 import { useStore } from '../store'
 
 export function StatsView() {
   const today = useTodayKey()
-  const { entries, categories } = useStore()
+  const { entries, types } = useStore()
   const currentYear = fromKey(today).getFullYear()
 
   const years = useMemo(() => {
@@ -39,16 +40,57 @@ export function StatsView() {
       return { label: `${d.getDate()} ${monthNameShort(d.getMonth())}`, weight: e.weight }
     })
 
-  const perCategory = categories.map((c) => {
+  const perType = types.map((t) => {
     const byMonth = Array.from({ length: 12 }, (_, m) => {
       const prefix = `${year}-${String(m + 1).padStart(2, '0')}`
-      return yearEntries.filter((e) => e.date.startsWith(prefix) && e.done.includes(c.id))
+      return yearEntries.filter((e) => e.date.startsWith(prefix) && t.id in e.sessions)
         .length
     })
-    return { ...c, byMonth, total: byMonth.reduce((a, b) => a + b, 0) }
+    return { ...t, byMonth, total: byMonth.reduce((a, b) => a + b, 0) }
   })
-  const grand = perCategory.reduce((a, c) => a + c.total, 0)
-  const sessionDays = yearEntries.filter((e) => e.done.length > 0).length
+  const grand = perType.reduce((a, t) => a + t.total, 0)
+  const sessionDays = yearEntries.filter((e) => hasSession(e)).length
+
+  // Groupes musculaires (tous les types « musculation »)
+  const groupCounts = new Map<string, number>()
+  for (const t of types.filter((x) => x.kind === 'strength')) {
+    for (const e of yearEntries) {
+      for (const g of e.sessions[t.id]?.groups ?? [])
+        groupCounts.set(g, (groupCounts.get(g) ?? 0) + 1)
+    }
+  }
+  const groups = [...groupCounts.entries()].sort((a, b) => b[1] - a[1])
+  const maxGroup = groups[0]?.[1] ?? 1
+
+  // Endurance : totaux par type
+  const endurance = types
+    .filter((t) => t.kind === 'endurance')
+    .map((t) => {
+      let count = 0
+      let km = 0
+      let min = 0
+      let kmWithTime = 0
+      let minWithDist = 0
+      for (const e of yearEntries) {
+        const s = e.sessions[t.id]
+        if (!s) continue
+        count++
+        km += s.distanceKm ?? 0
+        min += s.durationMin ?? 0
+        if (s.distanceKm && s.durationMin) {
+          kmWithTime += s.distanceKm
+          minWithDist += s.durationMin
+        }
+      }
+      return {
+        ...t,
+        count,
+        km,
+        min,
+        speed: minWithDist ? kmWithTime / (minWithDist / 60) : undefined,
+      }
+    })
+    .filter((t) => t.count > 0)
 
   return (
     <section className="view">
@@ -70,14 +112,14 @@ export function StatsView() {
         </div>
         <div>
           <strong>{grand}</strong>
-          <span>activités cochées</span>
+          <span>séances</span>
         </div>
       </div>
 
       <h2 className="section-title">Poids</h2>
       {weights.length >= 2 ? (
         <div className="chart">
-          <ResponsiveContainer width="100%" height={220}>
+          <ResponsiveContainer width="100%" height={200}>
             <LineChart data={weights} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
               <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={24} />
@@ -92,7 +134,7 @@ export function StatsView() {
               <Line
                 type="monotone"
                 dataKey="weight"
-                stroke="#111"
+                stroke="var(--black)"
                 strokeWidth={2}
                 dot={{ r: 3 }}
               />
@@ -103,29 +145,68 @@ export function StatsView() {
         <p className="empty">Enregistre au moins 2 pesées pour voir la courbe.</p>
       )}
 
-      <h2 className="section-title">Répartition du travail</h2>
+      <h2 className="section-title">Répartition des séances</h2>
       {grand === 0 ? (
         <p className="empty">Aucune séance enregistrée en {year}.</p>
       ) : (
         <ul className="bars">
-          {perCategory.map((c) => {
-            const pct = grand ? Math.round((c.total / grand) * 100) : 0
+          {perType.map((t) => {
+            const pct = grand ? Math.round((t.total / grand) * 100) : 0
             return (
-              <li key={c.id}>
-                <span className="bar-label">{c.label}</span>
+              <li key={t.id}>
+                <span className="bar-label">{t.label}</span>
                 <span className="bar-track">
                   <span
                     className="bar-fill"
-                    style={{ width: `${pct}%`, background: c.color }}
+                    style={{ width: `${pct}%`, background: t.color }}
                   />
                 </span>
                 <span className="bar-value">
-                  {pct}% <small>({c.total})</small>
+                  {pct}% <small>({t.total})</small>
                 </span>
               </li>
             )
           })}
         </ul>
+      )}
+
+      {groups.length > 0 && (
+        <>
+          <h2 className="section-title">Groupes musculaires</h2>
+          <ul className="bars">
+            {groups.map(([g, n]) => (
+              <li key={g}>
+                <span className="bar-label">{g}</span>
+                <span className="bar-track">
+                  <span
+                    className="bar-fill"
+                    style={{ width: `${(n / maxGroup) * 100}%`, background: 'var(--black)' }}
+                  />
+                </span>
+                <span className="bar-value">{n}×</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {endurance.length > 0 && (
+        <>
+          <h2 className="section-title">Endurance</h2>
+          <div className="endurance">
+            {endurance.map((t) => (
+              <div key={t.id} className="endurance-card" style={{ borderColor: t.color }}>
+                <strong>{t.label}</strong>
+                <span>
+                  {t.count} séance{t.count > 1 ? 's' : ''}
+                </span>
+                {t.km > 0 && <span>{fmtNum(t.km)} km</span>}
+                {t.min > 0 && <span>{formatDuration(t.min)}</span>}
+                {t.speed && <span>{fmtNum(t.speed)} km/h moy.</span>}
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       <h2 className="section-title">Par mois</h2>
@@ -141,16 +222,16 @@ export function StatsView() {
             </tr>
           </thead>
           <tbody>
-            {perCategory.map((c) => (
-              <tr key={c.id}>
-                <th style={{ borderLeft: `4px solid ${c.color}` }}>{c.label}</th>
-                {c.byMonth.map((n, m) => (
+            {perType.map((t) => (
+              <tr key={t.id}>
+                <th style={{ borderLeft: `4px solid ${t.color}` }}>{t.label}</th>
+                {t.byMonth.map((n, m) => (
                   <td key={m} className={n ? '' : 'zero'}>
                     {n}
                   </td>
                 ))}
                 <td>
-                  <strong>{c.total}</strong>
+                  <strong>{t.total}</strong>
                 </td>
               </tr>
             ))}
