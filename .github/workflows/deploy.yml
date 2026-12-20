@@ -2,9 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    # La dernière branche poussée est celle qui est en ligne.
-    # Retour à la version stable : relancer le workflow depuis `main`.
-    branches: [main, feature/seances]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
