@@ -2,7 +2,7 @@
  * Modèle de données v2 : on coche un TYPE DE SÉANCE (Salle, Running…), dont le
  * modèle (kind) décide des champs facultatifs à remplir.
  */
-export type SessionKind = 'simple' | 'duration' | 'endurance' | 'strength'
+export type SessionKind = 'simple' | 'endurance' | 'strength'
 
 export interface SessionType {
   id: string
@@ -15,9 +15,13 @@ export interface SessionType {
 
 /** Détails facultatifs d'une séance. Une séance cochée sans détail = {}. */
 export interface SessionData {
+  /** Exercices / muscles cochés (kind = strength). */
   groups?: string[]
+  /** Distance & durée (kind = endurance) : la vitesse est calculée. */
   durationMin?: number
   distanceKm?: number
+  /** Note propre à cette séance (ex. une pour le vélo, une pour le yoga). */
+  note?: string
   // Étape suivante : exercises?: { name; sets: { reps; weightKg }[] }[]
 }
 
@@ -62,8 +66,8 @@ export const DEFAULT_TYPES: SessionType[] = [
   },
   { id: 'run', label: 'Running', color: '#06b6d4', kind: 'endurance' },
   { id: 'velo', label: 'Vélo', color: '#f59e0b', kind: 'endurance' },
-  { id: 'yoga', label: 'Yoga', color: '#84cc16', kind: 'duration' },
-  { id: 'equitation', label: 'Équitation', color: '#a16207', kind: 'duration' },
+  { id: 'yoga', label: 'Yoga', color: '#84cc16', kind: 'simple' },
+  { id: 'equitation', label: 'Équitation', color: '#a16207', kind: 'simple' },
 ]
 
 export const NEW_TYPE_COLORS = [

@@ -97,6 +97,13 @@ export function JournalView() {
                         )
                       })}
                   </span>
+                  {types
+                    .filter((t) => e?.sessions[t.id]?.note)
+                    .map((t) => (
+                      <span key={t.id} className="day-note">
+                        {t.label} : {e!.sessions[t.id].note}
+                      </span>
+                    ))}
                   {e?.note && <span className="day-note">{e.note}</span>}
                 </span>
                 {e?.weight !== undefined && (

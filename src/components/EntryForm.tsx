@@ -1,8 +1,31 @@
 import { useState } from 'react'
-import { fmtNum, formatPace, hasDistance, hasDuration, speedKmh } from '../sessions'
+import { fmtNum, formatPace, hasDistance, speedKmh } from '../sessions'
 import { useStore } from '../store'
 import type { SessionData, SessionType } from '../types'
 import { NumberField } from './NumberField'
+
+/** Note propre à une séance (la place des futurs records). */
+function SessionNote({
+  value,
+  onChange,
+}: {
+  value?: string
+  onChange: (note: string | undefined) => void
+}) {
+  const [text, setText] = useState(value ?? '')
+  return (
+    <textarea
+      className="session-note"
+      rows={2}
+      placeholder="Note de la séance"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value)
+        onChange(e.target.value.trim() ? e.target.value : undefined)
+      }}
+    />
+  )
+}
 
 /** Détails facultatifs d'une séance cochée, selon son modèle. */
 function SessionCard({
@@ -54,25 +77,23 @@ function SessionCard({
             })}
           </div>
         ) : (
-          <p className="hint">Ajoute des groupes musculaires dans Réglages → Types de séance.</p>
+          <p className="hint">Ajoute des exercices ou muscles dans Réglages → Types de séance.</p>
         ))}
 
-      {hasDuration(type.kind) && (
+      {hasDistance(type.kind) && (
         <div className="num-grid">
+          <NumberField
+            label="Distance"
+            unit="km"
+            value={data.distanceKm}
+            onChange={(v) => patch({ distanceKm: v })}
+          />
           <NumberField
             label="Durée"
             unit="min"
             value={data.durationMin}
             onChange={(v) => patch({ durationMin: v })}
           />
-          {hasDistance(type.kind) && (
-            <NumberField
-              label="Distance"
-              unit="km"
-              value={data.distanceKm}
-              onChange={(v) => patch({ distanceKm: v })}
-            />
-          )}
         </div>
       )}
 
@@ -81,6 +102,11 @@ function SessionCard({
           ≈ {fmtNum(speed)} km/h · {pace}
         </p>
       )}
+
+      <SessionNote
+        value={data.note}
+        onChange={(note) => patch({ note })}
+      />
     </div>
   )
 }
@@ -146,10 +172,10 @@ export function EntryForm({ date }: { date: string }) {
       </label>
 
       <label className="field">
-        <span>Notes</span>
+        <span>Note du jour</span>
         <textarea
           rows={2}
-          placeholder="Ex. 1ère traction !"
+          placeholder="Ex. repos, malade…"
           value={noteText}
           onChange={(e) => onNote(e.target.value)}
         />

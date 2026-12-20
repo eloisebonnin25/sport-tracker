@@ -710,6 +710,16 @@ button.danger {
   background: var(--bg);
   font-size: 1rem;
 }
+.session-note {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 1rem;
+  resize: none;
+}
 .computed {
   margin: 8px 0 0;
   font-size: 0.8rem;

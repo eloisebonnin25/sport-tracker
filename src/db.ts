@@ -1,5 +1,6 @@
 import { openDB } from 'idb'
 import { LEGACY_DEFAULT_CATEGORIES, migrateLegacy } from './migrate'
+import { normalizeTypes } from './sessions'
 import {
   DEFAULT_TYPES,
   type Entry,
@@ -64,7 +65,7 @@ export async function loadAll(): Promise<{ entries: Entry[]; types: SessionType[
     }
   }
   const entries = (await db.getAll('entries')) as Entry[]
-  return { entries, types }
+  return { entries, types: normalizeTypes(types) }
 }
 
 export async function putEntry(entry: Entry) {

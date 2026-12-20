@@ -1,19 +1,25 @@
 import type { Entry, SessionData, SessionKind, SessionType } from './types'
 
 export const KINDS: Record<SessionKind, { label: string; help: string }> = {
-  simple: { label: 'Simple', help: 'Juste cocher la séance' },
-  duration: { label: 'Durée', help: 'Cocher + durée facultative' },
-  endurance: {
-    label: 'Distance & durée',
-    help: 'Course, vélo, natation… la vitesse est calculée',
-  },
-  strength: { label: 'Musculation', help: 'Choisir les groupes musculaires travaillés' },
+  simple: { label: 'Simple', help: 'yoga, escalade, danse' },
+  endurance: { label: 'Distance & durée', help: 'course, vélo, natation' },
+  strength: { label: 'Musculation', help: 'cocher des exercices' },
 }
 
-export const hasDuration = (k: SessionKind) => k !== 'simple'
+/** Seul le modèle « distance & durée » a une durée (pour calculer la vitesse). */
 export const hasDistance = (k: SessionKind) => k === 'endurance'
 
 export const hasSession = (e?: Entry) => !!e && Object.keys(e.sessions).length > 0
+
+/**
+ * Ancien modèle « durée » (version de test précédente) : devenu « simple ».
+ * Les données déjà saisies ne sont pas supprimées.
+ */
+export function normalizeTypes(types: SessionType[]): SessionType[] {
+  return types.map((t) =>
+    (t.kind as string) === 'duration' ? { ...t, kind: 'simple' } : t,
+  )
+}
 
 export const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
 
@@ -46,7 +52,9 @@ export function formatPace(d: SessionData): string | undefined {
 export function summarize(type: SessionType, data: SessionData): string[] {
   const parts: string[] = []
   if (type.kind === 'strength' && data.groups?.length) parts.push(data.groups.join(', '))
-  if (data.distanceKm) parts.push(`${fmtNum(data.distanceKm)} km`)
-  if (data.durationMin) parts.push(formatDuration(data.durationMin))
+  if (type.kind === 'endurance') {
+    if (data.distanceKm) parts.push(`${fmtNum(data.distanceKm)} km`)
+    if (data.durationMin) parts.push(formatDuration(data.durationMin))
+  }
   return parts
 }

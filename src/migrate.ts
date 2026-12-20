@@ -26,8 +26,8 @@ const SALLE_ID = 'salle'
 /**
  * v1 -> v2 :
  * - les groupes musculaires deviennent les groupes d'un type « Salle » ;
- * - run devient un type « distance & durée », yoga/équitation un type « durée » ;
- * - les éventuelles catégories ajoutées par l'utilisateur deviennent des types simples.
+ * - run devient un type « distance & durée » ;
+ * - yoga, équitation et les catégories ajoutées par l'utilisateur deviennent des types simples.
  * Fonction pure : ne modifie jamais les données d'origine.
  */
 export function migrateLegacy(
@@ -54,8 +54,6 @@ export function migrateLegacy(
       types.find((t) => t.id === SALLE_ID)!.groups!.push(c.label)
     } else if (c.id === 'run') {
       types.push({ id: c.id, label: c.label, color: c.color, kind: 'endurance' })
-    } else if (c.id === 'yoga' || c.id === 'equitation') {
-      types.push({ id: c.id, label: c.label, color: c.color, kind: 'duration' })
     } else {
       types.push({ id: c.id, label: c.label, color: c.color, kind: 'simple' })
     }

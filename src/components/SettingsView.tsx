@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { migrateLegacy } from '../migrate'
-import { KINDS } from '../sessions'
+import { KINDS, normalizeTypes } from '../sessions'
 import { useStore } from '../store'
 import {
   NEW_TYPE_COLORS,
@@ -13,6 +13,8 @@ import {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const KIND_IDS = Object.keys(KINDS) as SessionKind[]
+// "duration" : ancien modèle accepté à l'import, converti en "simple".
+const ACCEPTED_KINDS = [...KIND_IDS, 'duration']
 
 const EXAMPLE = `{
   "app": "sport-tracker",
@@ -21,19 +23,20 @@ const EXAMPLE = `{
   "types": [
     {
       "id": "salle", "label": "Salle", "color": "#3b82f6",
-      "kind": "strength", "groups": ["Dos", "Bras"]
+      "kind": "strength", "groups": ["Dos", "Tractions"]
     },
-    { "id": "velo", "label": "Vélo", "color": "#f59e0b", "kind": "endurance" }
+    { "id": "velo", "label": "Vélo", "color": "#f59e0b", "kind": "endurance" },
+    { "id": "yoga", "label": "Yoga", "color": "#84cc16", "kind": "simple" }
   ],
   "entries": [
     {
       "date": "2027-01-14",
       "sessions": {
-        "salle": { "groups": ["Dos"], "durationMin": 65 },
+        "salle": { "groups": ["Dos"], "note": "1ère traction !" },
         "velo": { "distanceKm": 22.5, "durationMin": 55 }
       },
       "weight": 58.4,
-      "note": "1ère traction !"
+      "note": "belle journée"
     }
   ]
 }`
@@ -93,7 +96,7 @@ function parseBackup(text: string): BackupFile {
         isStr(t?.id) &&
         isStr(t?.label) &&
         isStr(t?.color) &&
-        KIND_IDS.includes(t?.kind as SessionKind),
+        ACCEPTED_KINDS.includes(t?.kind as string),
     )
   )
     throw new Error(
@@ -107,7 +110,7 @@ function parseBackup(text: string): BackupFile {
     if (typeof e.sessions !== 'object' || e.sessions === null || Array.isArray(e.sessions))
       throw new Error(`Le jour ${e.date} : "sessions" doit être un objet.`)
   }
-  return data as unknown as BackupFile
+  return { ...(data as unknown as BackupFile), types: normalizeTypes(types) }
 }
 
 /** Édition d'un type de séance : nom, couleur, modèle, groupes musculaires. */
@@ -190,7 +193,7 @@ function TypeEditor({
 
       {type.kind === 'strength' && (
         <div className="groups-editor">
-          <span className="hint">Groupes musculaires proposés :</span>
+          <span className="hint">Exercices ou muscles proposés :</span>
           <div className="chips">
             {groups.map((g) => (
               <span key={g} className="chip removable">
@@ -208,7 +211,7 @@ function TypeEditor({
           <div className="add-group">
             <input
               type="text"
-              placeholder="Ex. Avant-bras, Haut du corps…"
+              placeholder="Ex. Dos, Tractions, Haut du corps…"
               value={newGroup}
               onChange={(e) => setNewGroup(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addGroup()}
@@ -347,13 +350,14 @@ export function SettingsView() {
               faite, avec l'identifiant (<code>id</code>) du type.
             </li>
             <li>
-              <code>kind</code> : <code>simple</code>, <code>duration</code>,{' '}
-              <code>endurance</code> ou <code>strength</code>.
+              <code>kind</code> : <code>simple</code>, <code>endurance</code> (distance &
+              durée) ou <code>strength</code> (musculation).
             </li>
             <li>
-              <code>groups</code>, <code>durationMin</code> (minutes),{' '}
-              <code>distanceKm</code>, <code>weight</code> (kg) et <code>note</code> sont
-              facultatifs.
+              Dans une séance : <code>groups</code> (exercices cochés),{' '}
+              <code>distanceKm</code>, <code>durationMin</code> (minutes) et{' '}
+              <code>note</code>. Sur le jour : <code>weight</code> (kg) et <code>note</code>.
+              Tout est facultatif.
             </li>
           </ul>
         </details>
