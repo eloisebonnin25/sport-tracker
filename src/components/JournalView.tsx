@@ -9,6 +9,7 @@ import {
 } from '../dates'
 import { useStore } from '../store'
 import { EntryForm } from './EntryForm'
+import { Sheet } from './Sheet'
 
 /** Équivalent d'une feuille "Suivi 20XX" : un mois à la fois, un jour par ligne. */
 export function JournalView() {
@@ -111,17 +112,9 @@ export function JournalView() {
       </ul>
 
       {editing && (
-        <div className="sheet-backdrop" onClick={() => setEditing(null)}>
-          <div className="sheet" onClick={(ev) => ev.stopPropagation()}>
-            <div className="sheet-head">
-              <h2>{formatLong(editing)}</h2>
-              <button type="button" className="primary" onClick={() => setEditing(null)}>
-                OK
-              </button>
-            </div>
-            <EntryForm key={editing} date={editing} />
-          </div>
-        </div>
+        <Sheet title={formatLong(editing)} onClose={() => setEditing(null)}>
+          <EntryForm key={editing} date={editing} />
+        </Sheet>
       )}
     </section>
   )
