@@ -1,0 +1,454 @@
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+}
+
+main {
+  padding: 0 16px calc(84px + env(safe-area-inset-bottom));
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  color: var(--muted);
+}
+
+.view-header {
+  padding: 20px 0 12px;
+}
+.view-header h1,
+.month-nav h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+.today-title {
+  text-transform: capitalize;
+}
+.section-title {
+  margin: 28px 0 10px;
+  font-size: 1rem;
+}
+
+/* ---------- Tab bar ---------- */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.tabbar button.active {
+  color: var(--text);
+  font-weight: 600;
+}
+.tab-icon {
+  font-size: 1.3rem;
+}
+
+/* ---------- Entry form ---------- */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.cat-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  font-size: 1.05rem;
+  font-weight: 500;
+  text-align: left;
+  transition: transform 0.08s;
+}
+.cat-btn:active {
+  transform: scale(0.97);
+}
+.cat-btn.on {
+  background: var(--cat);
+  border-color: var(--cat);
+  color: #fff;
+  font-weight: 700;
+}
+.cat-check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid var(--line);
+  font-size: 0.9rem;
+  flex: none;
+}
+.cat-btn.on .cat-check {
+  border-color: #fff;
+}
+
+.field {
+  display: block;
+  margin-top: 18px;
+}
+.field span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 1rem;
+}
+
+.summary {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+.summary > div {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.summary strong {
+  font-size: 1.8rem;
+}
+.summary span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* ---------- Journal ---------- */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0 8px;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 2;
+}
+.month-nav h1 {
+  text-transform: capitalize;
+  flex: 1;
+  text-align: center;
+  font-size: 1.3rem;
+}
+.month-nav button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.month-nav select {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.stats-nav h1 {
+  text-align: left;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+.sessions-pill,
+.total-chip,
+.tag {
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+}
+.sessions-pill {
+  background: var(--black);
+  color: var(--bg);
+}
+
+.day-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.day-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  min-height: 52px;
+}
+.day-row.today {
+  background: var(--yellow);
+  color: #111;
+  border-radius: 12px;
+  border-bottom-color: transparent;
+}
+.day-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  flex: none;
+}
+.day-date small {
+  font-weight: 500;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+/* Jour avec sport : date en noir, comme dans l'Excel */
+.day-date.trained {
+  background: #111;
+  color: #fff;
+}
+.day-row.today .day-date.trained {
+  background: #111;
+  color: var(--yellow);
+}
+.day-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.day-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.day-row.today .day-note {
+  color: #444;
+}
+.day-weight {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- Bottom sheet ---------- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 10;
+}
+.sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--bg);
+  border-radius: 20px 20px 0 0;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.sheet-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  text-transform: capitalize;
+}
+
+/* ---------- Buttons ---------- */
+button.primary {
+  background: #111;
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-weight: 600;
+}
+button.secondary {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+button.danger {
+  color: #dc2626;
+}
+.row-buttons {
+  display: flex;
+  gap: 10px;
+}
+.hint,
+.empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Stats ---------- */
+.chart {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 4px 4px;
+}
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: 82px 1fr 74px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.bar-track {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+}
+.bar-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bar-value small {
+  color: var(--muted);
+}
+.table-wrap {
+  overflow-x: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.month-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.78rem;
+  text-align: center;
+}
+.month-table th,
+.month-table td {
+  padding: 8px 6px;
+}
+.month-table tbody th {
+  text-align: left;
+  white-space: nowrap;
+  padding-left: 8px;
+}
+.month-table td.zero {
+  color: var(--muted);
+  opacity: 0.4;
+}
+
+/* ---------- Settings ---------- */
+.cat-edit {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cat-edit li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cat-edit input[type='text'] {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.cat-edit input[type='color'] {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cat-edit button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
