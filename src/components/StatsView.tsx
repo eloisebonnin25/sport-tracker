@@ -11,6 +11,7 @@ import {
 import { fromKey, monthNameShort, useTodayKey } from '../dates'
 import { fmtNum, formatDuration, hasSession } from '../sessions'
 import { useStore } from '../store'
+import { PageHeader } from './PageHeader'
 
 export function StatsView() {
   const today = useTodayKey()
@@ -94,25 +95,28 @@ export function StatsView() {
 
   return (
     <section className="view">
-      <header className="month-nav">
-        <h1>Stats</h1>
-        <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+      <PageHeader title="Stats">
+        <select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          aria-label="Année"
+        >
           {years.map((y) => (
             <option key={y} value={y}>
               {y}
             </option>
           ))}
         </select>
-      </header>
+      </PageHeader>
 
       <div className="summary">
         <div>
           <strong>{sessionDays}</strong>
-          <span>jours de sport</span>
+          <span>jour{sessionDays > 1 ? 's' : ''} de sport</span>
         </div>
         <div>
           <strong>{grand}</strong>
-          <span>séances</span>
+          <span>séance{grand > 1 ? 's' : ''}</span>
         </div>
       </div>
 
@@ -195,7 +199,11 @@ export function StatsView() {
           <h2 className="section-title">Endurance</h2>
           <div className="endurance">
             {endurance.map((t) => (
-              <div key={t.id} className="endurance-card" style={{ borderColor: t.color }}>
+              <div
+                key={t.id}
+                className="endurance-card"
+                style={{ borderLeftColor: t.color }}
+              >
                 <strong>{t.label}</strong>
                 <span>
                   {t.count} séance{t.count > 1 ? 's' : ''}

@@ -2,6 +2,7 @@ import { formatLong, fromKey, useTodayKey } from '../dates'
 import { hasSession } from '../sessions'
 import { useStore } from '../store'
 import { EntryForm } from './EntryForm'
+import { PageHeader } from './PageHeader'
 
 export function TodayView() {
   const today = useTodayKey()
@@ -18,10 +19,7 @@ export function TodayView() {
 
   return (
     <section className="view">
-      <header className="view-header">
-        <p className="eyebrow">Aujourd'hui</p>
-        <h1 className="today-title">{formatLong(today)}</h1>
-      </header>
+      <PageHeader eyebrow="Aujourd'hui" title={formatLong(today)} capitalize />
 
       {/* key : réinitialise les champs si le jour change */}
       <EntryForm key={today} date={today} />

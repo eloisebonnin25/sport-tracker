@@ -31,29 +31,50 @@ main {
   color: var(--muted);
 }
 
-/* En-tête fixe sous la barre d'état, commun à tous les onglets
-   (Journal et Stats utilisent .month-nav, avec le même comportement). */
-.view-header {
+/* En-tête commun à tous les onglets : titre à gauche, actions à droite,
+   fixe sous la barre d'état, même hauteur partout. */
+.page-header {
   position: sticky;
   top: env(safe-area-inset-top);
   z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--header-h);
+  padding: 8px 0;
   background: var(--bg);
-  padding: 16px 0 10px;
 }
-.view-header h1,
-.month-nav h1 {
+.page-header-text {
+  min-width: 0;
+}
+.page-header h1 {
   margin: 0;
   font-size: 1.35rem;
+  line-height: 1.2;
+  text-align: left;
+}
+/* Première lettre seulement : « Dimanche 20 décembre », « Décembre 2026 » */
+.page-header h1.capitalize::first-letter,
+.sheet-head h2::first-letter {
+  text-transform: uppercase;
+}
+.page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+/* Même espacement entre l'en-tête et le premier bloc, sur tous les onglets */
+.view > .page-header + * {
+  margin-top: 4px;
 }
 .eyebrow {
-  margin: 0;
+  margin: 0 0 2px;
   color: var(--muted);
   text-transform: uppercase;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   letter-spacing: 0.08em;
-}
-.today-title {
-  text-transform: capitalize;
 }
 .section-title {
   margin: 22px 0 8px;
@@ -104,7 +125,7 @@ main {
   align-items: center;
   gap: 8px;
   padding: 11px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   border: 2px solid var(--line);
   background: var(--card);
   font-size: 0.95rem;
@@ -149,7 +170,7 @@ main {
 .field textarea {
   width: 100%;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--card);
   font-size: 1rem;
@@ -164,7 +185,7 @@ main {
   flex: 1;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -178,40 +199,20 @@ main {
 }
 
 /* ---------- Journal ---------- */
-.month-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 0 8px;
-  position: sticky;
-  top: env(safe-area-inset-top);
-  background: var(--bg);
-  z-index: 2;
-}
-.month-nav h1 {
-  text-transform: capitalize;
-  flex: 1;
-  text-align: center;
-  font-size: 1.15rem;
-}
-.month-nav button {
-  width: 40px;
-  height: 40px;
+.page-header-actions .round-btn {
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: var(--card);
-  font-size: 1.4rem;
+  font-size: 1.3rem;
   line-height: 1;
 }
-.month-nav select {
+.page-header-actions select {
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--card);
-}
-.stats-nav h1 {
-  text-align: left;
 }
 
 .totals {
@@ -254,7 +255,7 @@ main {
 .day-row.today {
   background: var(--yellow);
   color: #111;
-  border-radius: 12px;
+  border-radius: var(--radius);
   border-bottom-color: transparent;
 }
 .day-date {
@@ -264,7 +265,7 @@ main {
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   font-weight: 700;
   line-height: 1.1;
   flex: none;
@@ -277,8 +278,8 @@ main {
 }
 /* Jour avec sport : date en noir, comme dans l'Excel */
 .day-date.trained {
-  background: #111;
-  color: #fff;
+  background: var(--black);
+  color: var(--bg);
 }
 .day-row.today .day-date.trained {
   background: #111;
@@ -369,22 +370,21 @@ main {
 .sheet-head h2 {
   margin: 0;
   font-size: 1.05rem;
-  text-transform: capitalize;
 }
 
 /* ---------- Buttons ---------- */
 button.primary {
-  background: #111;
-  color: #fff;
+  background: var(--black);
+  color: var(--bg);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   padding: 8px 18px;
   font-weight: 600;
 }
 button.secondary {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   padding: 10px 14px;
 }
 button.danger {
@@ -404,7 +404,7 @@ button.danger {
 .chart {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 10px 4px 4px;
 }
 .bars {
@@ -444,7 +444,7 @@ button.danger {
   overflow-x: auto;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
 }
 .month-table {
   border-collapse: collapse;
@@ -473,7 +473,7 @@ button.danger {
   gap: 14px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 16px;
 }
 .avatar {
@@ -509,7 +509,7 @@ button.danger {
   padding: 14px;
   background: var(--card);
   border: 1px dashed var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   color: var(--muted);
 }
 .soon-list li b {
@@ -530,7 +530,7 @@ button.danger {
 .format-box {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 12px 14px;
   margin: 10px 0 14px;
   font-size: 0.85rem;
@@ -551,7 +551,7 @@ button.danger {
   margin: 8px 0 0;
   padding: 10px;
   background: var(--bg);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   overflow-x: auto;
   font-size: 0.75rem;
   line-height: 1.45;
@@ -572,7 +572,7 @@ button.danger {
 .type-card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -589,7 +589,7 @@ button.danger {
   flex: 1;
   min-width: 0;
   padding: 9px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--bg);
 }
@@ -604,7 +604,7 @@ button.danger {
 .type-row button {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--bg);
   flex: none;
@@ -643,7 +643,7 @@ button.danger {
   background: var(--card);
   border: 1px solid var(--line);
   border-left: 4px solid var(--cat);
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 .session-title {
   display: flex;
@@ -705,7 +705,7 @@ button.danger {
 .num-field input {
   width: 100%;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--bg);
   font-size: 1rem;
@@ -714,7 +714,7 @@ button.danger {
   width: 100%;
   margin-top: 10px;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--bg);
   font-size: 1rem;
@@ -740,7 +740,7 @@ button.danger {
   background: var(--card);
   border: 1px solid var(--line);
   border-left: 4px solid;
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 0.85rem;
 }
 .endurance-card span {

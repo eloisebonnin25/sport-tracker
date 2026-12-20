@@ -6,6 +6,10 @@
   --line: #e4e4de;
   --yellow: #ffd93b;
   --black: #111111;
+  /* Gabarits communs */
+  --radius: 14px; /* cartes, boutons-cases, blocs */
+  --radius-sm: 10px; /* champs, petits boutons */
+  --header-h: 64px; /* hauteur des en-têtes d'onglet */
   font-family:
     system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   color: var(--text);

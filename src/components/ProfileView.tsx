@@ -1,3 +1,5 @@
+import { PageHeader } from './PageHeader'
+
 const SOON = [
   { icon: '🏆', title: 'Records', text: 'Tes meilleures perfs par exercice' },
   { icon: '🎯', title: 'Objectifs', text: 'Séances par semaine, poids cible' },
@@ -9,9 +11,7 @@ const SOON = [
 export function ProfileView() {
   return (
     <section className="view">
-      <header className="view-header">
-        <h1>Profil</h1>
-      </header>
+      <PageHeader title="Profil" />
 
       <div className="profile-card">
         <div className="avatar" aria-hidden="true">

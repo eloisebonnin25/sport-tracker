@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { migrateLegacy } from '../migrate'
 import { KINDS, normalizeTypes } from '../sessions'
 import { useStore } from '../store'
+import { PageHeader } from './PageHeader'
 import {
   NEW_TYPE_COLORS,
   type BackupFile,
@@ -291,9 +292,7 @@ export function SettingsView() {
 
   return (
     <section className="view">
-      <header className="view-header">
-        <h1>Réglages</h1>
-      </header>
+      <PageHeader title="Réglages" />
 
       <h2 className="section-title">Types de séance</h2>
       <p className="hint">

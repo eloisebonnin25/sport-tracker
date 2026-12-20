@@ -10,6 +10,7 @@ import {
 import { hasSession, summarize } from '../sessions'
 import { useStore } from '../store'
 import { EntryForm } from './EntryForm'
+import { PageHeader } from './PageHeader'
 import { Sheet } from './Sheet'
 
 /** Équivalent d'une feuille "Suivi 20XX" : un mois à la fois, un jour par ligne. */
@@ -41,17 +42,24 @@ export function JournalView() {
 
   return (
     <section className="view">
-      <header className="month-nav">
-        <button type="button" onClick={() => go(-1)} aria-label="Mois précédent">
+      <PageHeader eyebrow="Journal" title={`${monthName(month)} ${year}`} capitalize>
+        <button
+          type="button"
+          className="round-btn"
+          onClick={() => go(-1)}
+          aria-label="Mois précédent"
+        >
           ‹
         </button>
-        <h1>
-          {monthName(month)} {year}
-        </h1>
-        <button type="button" onClick={() => go(1)} aria-label="Mois suivant">
+        <button
+          type="button"
+          className="round-btn"
+          onClick={() => go(1)}
+          aria-label="Mois suivant"
+        >
           ›
         </button>
-      </header>
+      </PageHeader>
 
       <div className="totals">
         <span className="sessions-pill">

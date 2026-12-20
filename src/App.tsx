@@ -19,7 +19,13 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 
 function Shell() {
   const { ready } = useStore()
-  const [tab, setTab] = useState<Tab>('today')
+  const [tab, setTabState] = useState<Tab>('today')
+
+  // Changer d'onglet repart toujours en haut de page.
+  const setTab = (next: Tab) => {
+    setTabState(next)
+    window.scrollTo(0, 0)
+  }
 
   if (!ready) return <div className="loading">Chargement…</div>
 
