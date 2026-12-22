@@ -30,7 +30,7 @@ Tout est gratuit. Compte à prévoir : ~20 minutes.
 
 ## 3. Connexion par e-mail
 
-**Authentication → Providers → Email** :
+**Authentication → Sign In / Providers → Email** :
 - Email : activé.
 - **Confirm email** : activé (pour les vrais utilisateurs).
 - Longueur minimale du mot de passe : 8 ou plus.
@@ -46,7 +46,7 @@ service d'envoi gratuit (SMTP). Exemple : **Brevo** (offre gratuite, ~300 e-mail
 
 1. Crée un compte sur https://www.brevo.com et valide une **adresse expéditeur**.
 2. Dans Brevo : **SMTP & API → SMTP** → crée une clé SMTP.
-3. Dans Supabase : **Authentication → Emails → SMTP Settings** → active
+3. Dans Supabase : **Authentication → Notifications → Emails → SMTP Settings** → active
    *Custom SMTP* et renseigne l'hôte, le port, l'identifiant et la clé fournis par
    Brevo, plus l'adresse expéditeur validée.
 
