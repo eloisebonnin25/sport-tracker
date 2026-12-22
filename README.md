@@ -1,8 +1,8 @@
 # Suivi Sport
 
 PWA (web app installable) pour suivre ses séances de sport : types de séance
-personnalisables (simple, distance & durée, musculation), poids, notes, journal
-mensuel, stats. Fonctionne hors ligne, sur iPhone, Android et PC.
+personnalisables (simple, distance & durée, détaillée avec sous-cases), poids, note du jour, journal
+mensuel (liste ou calendrier), stats. Fonctionne hors ligne, sur iPhone, Android et PC.
 
 - App en ligne : https://eloisebonnin25.github.io/sport-tracker/
 - Code : https://github.com/eloisebonnin25/sport-tracker
@@ -62,7 +62,7 @@ Secrets GitHub : dépôt → Settings → Secrets and variables → Actions.
 - **Refaire la base de zéro** : exécuter `supabase/schema.sql` puis `supabase/tests/rls.sql`
   dans Supabase → SQL Editor (le schéma est rejouable sans danger).
 - **Sauvegarde** : pas de sauvegarde automatique en offre gratuite → bouton **Exporter**
-  dans l'app (Réglages), à faire de temps en temps.
+  dans l'app (Profil → Données), à faire de temps en temps.
 
 Guide complet de mise en place : [`docs/supabase-setup.md`](docs/supabase-setup.md).
 
@@ -99,11 +99,11 @@ L'offre gratuite de Supabase ne fait **aucune sauvegarde automatique** : si des 
 supprimées ou abîmées, il n'y a rien à restaurer côté serveur.
 
 Guide :
-1. Dans l'app : **Réglages → Exporter** → un fichier `.json` est téléchargé.
+1. Dans l'app : **Profil → Données → Exporter** → un fichier `.json` est téléchargé.
 2. Le ranger **hors de l'appareil** (cloud perso, clé USB…). Idéalement une fois par mois, et
    avant toute grosse modification.
-3. Pour restaurer : **Réglages → Importer** et choisir le fichier (formats documentés dans
-   l'écran Réglages).
+3. Pour restaurer : **Profil → Données → Importer** et choisir le fichier (formats documentés
+   dans cette section).
 
 > Ne pas automatiser de sauvegarde dans ce dépôt : il est public et les fichiers produits par
 > GitHub Actions seraient téléchargeables par tout le monde.
@@ -191,7 +191,7 @@ npm run test:sync   # teste le moteur de synchro avec un faux serveur (aucun ré
 - `src/sync/engine.ts` : moteur de synchro (pur, testé) ; `remote.ts` : accès aux tables ;
   `state.ts` : modifications en attente, enregistrées sur l'appareil
 - `src/types.ts`, `src/sessions.ts`, `src/migrate.ts` : modèle des séances et migration de l'ancien format
-- `src/components/*` : écrans (Aujourd'hui, Journal, Stats, Profil, Réglages)
+- `src/components/*` : écrans (Aujourd'hui, Journal, Stats, Profil ; les réglages de séance et les données sont dans Profil)
 - `vite.config.ts` : configuration PWA (manifest + service worker, mise à jour auto)
 - `supabase/schema.sql` : tables, sécurité par ligne, droits, fonctions
 - `supabase/tests/rls.sql` : test d'isolation entre utilisateurs

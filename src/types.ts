@@ -9,18 +9,18 @@ export interface SessionType {
   label: string
   color: string
   kind: SessionKind
-  /** Groupes musculaires proposés (kind = strength). */
+  /** Sous-cases proposées (kind = strength, affiché « Détaillée »). */
   groups?: string[]
 }
 
 /** Détails facultatifs d'une séance. Une séance cochée sans détail = {}. */
 export interface SessionData {
-  /** Exercices / muscles cochés (kind = strength). */
+  /** Sous-cases cochées (kind = strength). */
   groups?: string[]
   /** Distance & durée (kind = endurance) : la vitesse est calculée. */
   durationMin?: number
   distanceKm?: number
-  /** Note propre à cette séance (ex. une pour le vélo, une pour le yoga). */
+  /** Ancienne note par séance : plus saisie, conservée pour les données existantes. */
   note?: string
   // Étape suivante : exercises?: { name; sets: { reps; weightKg }[] }[]
 }

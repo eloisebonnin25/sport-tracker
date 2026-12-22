@@ -4,19 +4,17 @@ import { CloudProvider } from './cloud'
 import { JournalView } from './components/JournalView'
 import { LinkSheet } from './components/LinkSheet'
 import { ProfileView } from './components/ProfileView'
-import { SettingsView } from './components/SettingsView'
 import { StatsView } from './components/StatsView'
 import { TodayView } from './components/TodayView'
 import { StoreProvider, useStore } from './store'
 
-type Tab = 'today' | 'journal' | 'stats' | 'profile' | 'settings'
+type Tab = 'today' | 'journal' | 'stats' | 'profile'
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'today', label: "Aujourd'hui", icon: '✅' },
   { id: 'journal', label: 'Journal', icon: '📅' },
   { id: 'stats', label: 'Stats', icon: '📈' },
   { id: 'profile', label: 'Profil', icon: '👤' },
-  { id: 'settings', label: 'Réglages', icon: '⚙️' },
 ]
 
 function Shell() {
@@ -39,7 +37,6 @@ function Shell() {
         {tab === 'journal' && <JournalView />}
         {tab === 'stats' && <StatsView />}
         {tab === 'profile' && <ProfileView />}
-        {tab === 'settings' && <SettingsView />}
       </main>
       <nav className="tabbar">
         {TABS.map((t) => (

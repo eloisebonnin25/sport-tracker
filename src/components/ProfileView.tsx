@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useCloud, type SyncStatus } from '../cloud'
 import { PageHeader } from './PageHeader'
+import { SettingsSections } from './SettingsSections'
 import { Sheet } from './Sheet'
 
 const SOON = [
@@ -239,7 +240,7 @@ function SignOutSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Page « Profil » : compte, synchronisation, et idées à venir. */
+/** Page « Profil » : compte, synchronisation, types de séance, données, idées à venir. */
 export function ProfileView() {
   const cloud = useCloud()
   const [signingOut, setSigningOut] = useState(false)
@@ -307,16 +308,6 @@ export function ProfileView() {
             Se déconnecter
           </button>
         </div>
-
-        <h2 className="section-title">Zone sensible</h2>
-        <p className="hint">
-          Supprime ton compte et tout ce qui est enregistré en ligne. Les données de cet appareil
-          sont conservées.
-        </p>
-        <button type="button" className="secondary danger" onClick={() => void deleteAccount()}>
-          Supprimer mon compte
-        </button>
-        {deleteError && <p className="msg-error">{deleteError}</p>}
       </>
     )
   } else {
@@ -344,6 +335,22 @@ export function ProfileView() {
       <PageHeader title="Profil" />
       {body}
       {signingOut && <SignOutSheet onClose={() => setSigningOut(false)} />}
+
+      <SettingsSections />
+
+      {cloud.user && !cloud.recovery && (
+        <>
+          <h2 className="section-title">Zone sensible</h2>
+          <p className="hint">
+            Supprime ton compte et tout ce qui est enregistré en ligne. Les données de cet
+            appareil sont conservées.
+          </p>
+          <button type="button" className="secondary danger" onClick={() => void deleteAccount()}>
+            Supprimer mon compte
+          </button>
+          {deleteError && <p className="msg-error">{deleteError}</p>}
+        </>
+      )}
 
       <h2 className="section-title">Bientôt</h2>
       <ul className="soon-list">

@@ -313,6 +313,77 @@ main {
   white-space: nowrap;
 }
 
+/* Vue « Mois » : calendrier classique, du lundi au dimanche */
+.view-switch {
+  margin-bottom: 10px;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.mg-head {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 2px 0 4px;
+}
+.mg-day {
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  text-align: left;
+  overflow: hidden;
+}
+.mg-day.today {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: #111;
+}
+.mg-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 1px;
+}
+.mg-day.trained .mg-num {
+  background: var(--black);
+  color: var(--bg);
+}
+.mg-day.today.trained .mg-num {
+  background: #111;
+  color: var(--yellow);
+}
+.mg-tag {
+  display: block;
+  border-radius: 4px;
+  padding: 1px 3px;
+  font-size: 0.56rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mg-more {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 /* ---------- Bottom sheet ---------- */
 /* Calée sur la zone visible (--vv-* mis à jour en JS : clavier, barre iOS). */
 .sheet-backdrop {
@@ -826,16 +897,6 @@ button.link {
   border: 1px solid var(--line);
   background: var(--bg);
   font-size: 1rem;
-}
-.session-note {
-  width: 100%;
-  margin-top: 10px;
-  padding: 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--bg);
-  font-size: 1rem;
-  resize: none;
 }
 .computed {
   margin: 8px 0 0;

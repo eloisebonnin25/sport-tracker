@@ -52,16 +52,18 @@ export function StatsView() {
   const grand = perType.reduce((a, t) => a + t.total, 0)
   const sessionDays = yearEntries.filter((e) => hasSession(e)).length
 
-  // Groupes musculaires (tous les types « musculation »)
-  const groupCounts = new Map<string, number>()
-  for (const t of types.filter((x) => x.kind === 'strength')) {
-    for (const e of yearEntries) {
-      for (const g of e.sessions[t.id]?.groups ?? [])
-        groupCounts.set(g, (groupCounts.get(g) ?? 0) + 1)
-    }
-  }
-  const groups = [...groupCounts.entries()].sort((a, b) => b[1] - a[1])
-  const maxGroup = groups[0]?.[1] ?? 1
+  // Sous-cases les plus cochées, pour chaque type « détaillée »
+  const detailed = types
+    .filter((x) => x.kind === 'strength')
+    .map((t) => {
+      const counts = new Map<string, number>()
+      for (const e of yearEntries) {
+        for (const g of e.sessions[t.id]?.groups ?? []) counts.set(g, (counts.get(g) ?? 0) + 1)
+      }
+      const groups = [...counts.entries()].sort((a, b) => b[1] - a[1])
+      return { type: t, groups, max: groups[0]?.[1] ?? 1 }
+    })
+    .filter((d) => d.groups.length > 0)
 
   // Endurance : totaux par type
   const endurance = types
@@ -174,9 +176,9 @@ export function StatsView() {
         </ul>
       )}
 
-      {groups.length > 0 && (
-        <>
-          <h2 className="section-title">Groupes musculaires</h2>
+      {detailed.map(({ type, groups, max }) => (
+        <div key={type.id}>
+          <h2 className="section-title">{type.label} : détail</h2>
           <ul className="bars">
             {groups.map(([g, n]) => (
               <li key={g}>
@@ -184,15 +186,15 @@ export function StatsView() {
                 <span className="bar-track">
                   <span
                     className="bar-fill"
-                    style={{ width: `${(n / maxGroup) * 100}%`, background: 'var(--black)' }}
+                    style={{ width: `${(n / max) * 100}%`, background: type.color }}
                   />
                 </span>
                 <span className="bar-value">{n}×</span>
               </li>
             ))}
           </ul>
-        </>
-      )}
+        </div>
+      ))}
 
       {endurance.length > 0 && (
         <>

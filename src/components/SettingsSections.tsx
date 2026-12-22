@@ -4,7 +4,6 @@ import { useCloud } from '../cloud'
 import { migrateLegacy } from '../migrate'
 import { KINDS, normalizeTypes } from '../sessions'
 import { useStore } from '../store'
-import { PageHeader } from './PageHeader'
 import {
   NEW_TYPE_COLORS,
   type BackupFile,
@@ -35,7 +34,7 @@ const EXAMPLE = `{
     {
       "date": "2027-01-14",
       "sessions": {
-        "salle": { "groups": ["Dos"], "note": "1ère traction !" },
+        "salle": { "groups": ["Dos"] },
         "velo": { "distanceKm": 22.5, "durationMin": 55 }
       },
       "weight": 58.4,
@@ -196,7 +195,7 @@ function TypeEditor({
 
       {type.kind === 'strength' && (
         <div className="groups-editor">
-          <span className="hint">Exercices ou muscles proposés :</span>
+          <span className="hint">Sous-cases proposées (muscles, exercices…) :</span>
           <div className="chips">
             {groups.map((g) => (
               <span key={g} className="chip removable">
@@ -214,7 +213,7 @@ function TypeEditor({
           <div className="add-group">
             <input
               type="text"
-              placeholder="Ex. Dos, Tractions, Haut du corps…"
+              placeholder="Ex. Bras, Épaules, Tractions…"
               value={newGroup}
               onChange={(e) => setNewGroup(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addGroup()}
@@ -229,7 +228,8 @@ function TypeEditor({
   )
 }
 
-export function SettingsView() {
+/** Réglages personnels affichés dans l'onglet Profil : types de séance, données. */
+export function SettingsSections() {
   const { types, setTypes, exportBackup, importBackup, entries } = useStore()
   const cloud = useCloud()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -287,13 +287,12 @@ export function SettingsView() {
   }
 
   return (
-    <section className="view">
-      <PageHeader title="Réglages" />
-
+    <>
       <h2 className="section-title">Types de séance</h2>
       <p className="hint">
-        Crée tes types (Salle, Running, Vélo…). Le modèle décide des infos facultatives à
-        remplir pour chaque séance.
+        Crée tes types (Salle, Running, Yoga…) et choisis leur modèle : <b>Simple</b> (une case
+        à cocher), <b>Distance & durée</b> (vitesse calculée) ou <b>Détaillée</b> (des
+        sous-cases, ex. Bras, Épaules, Jambes pour la salle).
       </p>
       <ul className="type-list">
         {types.map((t, i) => (
@@ -315,7 +314,7 @@ export function SettingsView() {
       <h2 className="section-title">Données</h2>
       <p className="hint">
         Tes données sont stockées sur cet appareil et fonctionnent hors ligne. Avec un
-        compte (onglet Profil), elles sont aussi copiées en ligne et synchronisées entre
+        compte (en haut de cette page), elles sont aussi copiées en ligne et synchronisées entre
         tes appareils. Fais quand même une sauvegarde de temps en temps : le service
         gratuit n'en fait pas automatiquement.
       </p>
@@ -347,13 +346,12 @@ export function SettingsView() {
             </li>
             <li>
               <code>kind</code> : <code>simple</code>, <code>endurance</code> (distance &
-              durée) ou <code>strength</code> (musculation).
+              durée) ou <code>strength</code> (détaillée : sous-cases).
             </li>
             <li>
-              Dans une séance : <code>groups</code> (exercices cochés),{' '}
-              <code>distanceKm</code>, <code>durationMin</code> (minutes) et{' '}
-              <code>note</code>. Sur le jour : <code>weight</code> (kg) et <code>note</code>.
-              Tout est facultatif.
+              Dans une séance : <code>groups</code> (sous-cases cochées),{' '}
+              <code>distanceKm</code> et <code>durationMin</code> (minutes). Sur le jour :{' '}
+              <code>weight</code> (kg) et <code>note</code>. Tout est facultatif.
             </li>
           </ul>
         </details>
@@ -378,6 +376,6 @@ export function SettingsView() {
         />
       </div>
       {message && <p className={isError ? 'msg-error' : 'hint'}>{message}</p>}
-    </section>
+    </>
   )
 }

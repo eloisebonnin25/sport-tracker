@@ -1,9 +1,9 @@
 import type { Entry, SessionData, SessionKind, SessionType } from './types'
 
 export const KINDS: Record<SessionKind, { label: string; help: string }> = {
-  simple: { label: 'Simple', help: 'yoga, escalade, danse' },
+  simple: { label: 'Simple', help: 'case à cocher' },
   endurance: { label: 'Distance & durée', help: 'course, vélo, natation' },
-  strength: { label: 'Musculation', help: 'cocher des exercices' },
+  strength: { label: 'Détaillée', help: 'sous-cases à cocher' },
 }
 
 /** Seul le modèle « distance & durée » a une durée (pour calculer la vitesse). */

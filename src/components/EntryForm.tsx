@@ -4,29 +4,6 @@ import { useStore } from '../store'
 import type { SessionData, SessionType } from '../types'
 import { NumberField } from './NumberField'
 
-/** Note propre à une séance (la place des futurs records). */
-function SessionNote({
-  value,
-  onChange,
-}: {
-  value?: string
-  onChange: (note: string | undefined) => void
-}) {
-  const [text, setText] = useState(value ?? '')
-  return (
-    <textarea
-      className="session-note"
-      rows={2}
-      placeholder="Note de la séance"
-      value={text}
-      onChange={(e) => {
-        setText(e.target.value)
-        onChange(e.target.value.trim() ? e.target.value : undefined)
-      }}
-    />
-  )
-}
-
 /** Détails facultatifs d'une séance cochée, selon son modèle. */
 function SessionCard({
   date,
@@ -77,7 +54,7 @@ function SessionCard({
             })}
           </div>
         ) : (
-          <p className="hint">Ajoute des exercices ou muscles dans Réglages → Types de séance.</p>
+          <p className="hint">Ajoute des sous-cases dans Profil → Types de séance.</p>
         ))}
 
       {hasDistance(type.kind) && (
@@ -102,11 +79,6 @@ function SessionCard({
           ≈ {fmtNum(speed)} km/h · {pace}
         </p>
       )}
-
-      <SessionNote
-        value={data.note}
-        onChange={(note) => patch({ note })}
-      />
     </div>
   )
 }
@@ -165,7 +137,7 @@ export function EntryForm({ date }: { date: string }) {
         <input
           type="text"
           inputMode="decimal"
-          placeholder="—"
+          placeholder="Ex. 58,5"
           value={weightText}
           onChange={(e) => onWeight(e.target.value)}
         />
@@ -175,7 +147,7 @@ export function EntryForm({ date }: { date: string }) {
         <span>Note du jour</span>
         <textarea
           rows={2}
-          placeholder="Ex. repos, malade…"
+          placeholder="Commente ta journée : forme, ressenti, repos…"
           value={noteText}
           onChange={(e) => onNote(e.target.value)}
         />
