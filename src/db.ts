@@ -81,6 +81,15 @@ export async function putTypes(types: SessionType[]) {
   await (await dbPromise).put('meta', types, 'types')
 }
 
+/** Accueil de première ouverture déjà fait (choix des sports). */
+export async function loadOnboarded(): Promise<boolean> {
+  return (await (await dbPromise).get('meta', 'onboarded')) === true
+}
+
+export async function saveOnboarded() {
+  await (await dbPromise).put('meta', true, 'onboarded')
+}
+
 /** État de synchro (clé « sync » du magasin « meta » : la base garde le même schéma). */
 export async function loadSyncState(): Promise<SyncState | undefined> {
   return (await (await dbPromise).get('meta', 'sync')) as SyncState | undefined

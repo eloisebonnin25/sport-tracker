@@ -43,6 +43,10 @@ interface Store {
   applyRemote: (patch: RemotePatch) => Promise<void>
   /** Efface les données de cet appareil et remet les types par défaut. */
   resetLocal: () => Promise<void>
+  /** Faux tant que l'accueil (choix des sports) n'a pas été fait sur cet appareil. */
+  onboarded: boolean
+  /** Termine l'accueil ; avec `types`, remplace les types de départ. */
+  finishOnboarding: (types?: SessionType[]) => void
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -59,16 +63,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Référence synchrone : évite les écritures perdues si deux modifs s'enchaînent.
   const entriesRef = useRef(entries)
   const typesRef = useRef<SessionType[]>(DEFAULT_TYPES)
+  const [onboarded, setOnboarded] = useState(true)
 
   useEffect(() => {
-    Promise.all([db.loadAll(), loadSyncState()]).then(([{ entries: list, types: loaded }]) => {
-      const map = Object.fromEntries(list.map((e) => [e.date, e]))
-      entriesRef.current = map
-      typesRef.current = loaded
-      setEntries(map)
-      setTypesState(loaded)
-      setReady(true)
-    })
+    Promise.all([db.loadAll(), loadSyncState(), db.loadOnboarded()]).then(
+      ([{ entries: list, types: loaded }, , done]) => {
+        const map = Object.fromEntries(list.map((e) => [e.date, e]))
+        entriesRef.current = map
+        typesRef.current = loaded
+        setEntries(map)
+        setTypesState(loaded)
+        // Appareil déjà utilisé (versions précédentes) : pas d'accueil.
+        setOnboarded(done || list.length > 0)
+        setReady(true)
+      },
+    )
     // Demande au navigateur de ne pas purger les données locales.
     navigator.storage?.persist?.()
   }, [])
@@ -176,6 +185,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await db.applyPatch(patch.upserts, patch.deletes, patch.types)
   }, [])
 
+  const finishOnboarding = useCallback(
+    (next?: SessionType[]) => {
+      if (next?.length) setTypes(next)
+      setOnboarded(true)
+      void db.saveOnboarded()
+    },
+    [setTypes],
+  )
+
   const resetLocal = useCallback(async () => {
     entriesRef.current = {}
     typesRef.current = DEFAULT_TYPES
@@ -200,6 +218,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       readLocal,
       applyRemote,
       resetLocal,
+      onboarded,
+      finishOnboarding,
     }),
     [
       ready,
@@ -215,6 +235,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       readLocal,
       applyRemote,
       resetLocal,
+      onboarded,
+      finishOnboarding,
     ],
   )
 

@@ -1,0 +1,11 @@
+<!--
+  Supabase → Authentication → Emails → « Confirm signup »
+  Objet : Ton code de confirmation – Suivi Sport
+  Un code plutôt qu'un lien : Brevo réécrit les liens (suivi des clics) et Safari
+  sur iPhone ne les suit pas ; le code se tape directement dans l'app installée.
+-->
+<h2>Bienvenue sur Suivi Sport</h2>
+<p>Voici ton code pour confirmer ton adresse e-mail :</p>
+<p style="font-size:30px;font-weight:bold;letter-spacing:6px;margin:16px 0">{{ .Token }}</p>
+<p>Entre-le dans l'app (onglet Profil). Il n'est valable que pendant une durée limitée.</p>
+<p>Si tu n'as pas créé de compte, ignore simplement cet e-mail.</p>

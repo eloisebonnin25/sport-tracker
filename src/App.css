@@ -611,6 +611,15 @@ button.danger {
 .auth-form .field {
   margin-top: 8px;
 }
+.auth-form input[readonly] {
+  color: var(--muted);
+}
+.auth-form .code-input {
+  font-size: 1.4rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .seg {
   display: flex;
   gap: 4px;
@@ -712,6 +721,70 @@ button.link {
 .sheet-actions .hint {
   margin: 0 0 6px;
   text-align: center;
+}
+
+/* ---------- Accueil (première ouverture) ---------- */
+.onboarding-actions {
+  margin-top: 16px;
+}
+.choice-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  text-align: left;
+}
+.choice-card.on {
+  border-color: var(--black);
+  box-shadow: 0 0 0 1px var(--black);
+}
+.choice-card > span:not(.choice-preview) {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.choice-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.mini-row,
+.mini-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mini-check {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.mini-chip {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 0.72rem;
+}
+.mini-chip.on {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--bg);
 }
 
 /* ---------- Format des fichiers ---------- */

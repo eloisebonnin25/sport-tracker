@@ -180,6 +180,29 @@ await test('second appareil vierge : récupère tout, sans rien envoyer', async 
   )
 })
 
+await test('appareil neuf avec d’autres types de départ : prend ceux du compte, sans les polluer', async () => {
+  const s = new Server()
+  const a = new Device('A', s)
+  a.entries.set('2026-11-01', withDate('2026-11-01', day(60)))
+  await a.link('u1')
+  const before = [...s.types.values()].filter((t) => !t.deleted_at).map((t) => t.id).sort()
+
+  const b = new Device('B', s)
+  b.types = [
+    { id: 'danse', label: 'Danse', color: '#8b5cf6', kind: 'simple' },
+    { id: 'natation', label: 'Natation', color: '#0ea5e9', kind: 'endurance' },
+  ]
+  await b.link('u1')
+  assert.deepEqual(
+    b.types.map((t) => t.id),
+    a.types.map((t) => t.id),
+  )
+  assert.deepEqual(
+    [...s.types.values()].filter((t) => !t.deleted_at).map((t) => t.id).sort(),
+    before,
+  )
+})
+
 await test('une modification passe d’un appareil à l’autre', async () => {
   const s = new Server()
   const a = new Device('A', s)

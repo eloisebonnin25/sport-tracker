@@ -1,8 +1,9 @@
-﻿import { useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import './App.css'
-import { CloudProvider } from './cloud'
+import { CloudProvider, useCloud } from './cloud'
 import { JournalView } from './components/JournalView'
 import { LinkSheet } from './components/LinkSheet'
+import { Onboarding } from './components/Onboarding'
 import { ProfileView } from './components/ProfileView'
 import { StatsView } from './components/StatsView'
 import { TodayView } from './components/TodayView'
@@ -18,7 +19,8 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 ]
 
 function Shell() {
-  const { ready } = useStore()
+  const { ready, onboarded, finishOnboarding } = useStore()
+  const cloud = useCloud()
   const [tab, setTabState] = useState<Tab>('today')
 
   // Changer d'onglet repart toujours en haut de page.
@@ -27,7 +29,14 @@ function Shell() {
     window.scrollTo(0, 0)
   }
 
+  // Déjà connecté sur cet appareil : les types viennent du compte, pas d'accueil.
+  useEffect(() => {
+    if (ready && !onboarded && cloud.user) finishOnboarding()
+  }, [ready, onboarded, cloud.user, finishOnboarding])
+
   if (!ready) return <div className="loading">Chargement…</div>
+
+  const showOnboarding = !onboarded && cloud.authReady && !cloud.user
 
   return (
     <div className="app">
@@ -52,6 +61,7 @@ function Shell() {
         ))}
       </nav>
       <LinkSheet />
+      {showOnboarding && <Onboarding onLogin={() => setTab('profile')} />}
     </div>
   )
 }

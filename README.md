@@ -78,8 +78,16 @@ Guide complet de mise en place : [`docs/supabase-setup.md`](docs/supabase-setup.
 | Conflit (même jour modifié sur 2 appareils) | sans objet | la dernière modification écrase l'autre |
 
 Au premier login, les données locales existantes sont envoyées sur le compte (avec confirmation).
-_État : connexion et synchro codées sur la branche `feature/comptes` (pas encore en ligne
-tant que la branche n'est pas fusionnée dans `main`)._
+_État : en ligne depuis le 22/12/2026._
+
+**Première ouverture** (appareil sans données, non connecté) : une fenêtre demande les sports
+pratiqués (salle, running, vélo, natation, yoga, fitness, danse, autre) et, pour la salle, le
+mode préféré : une case « Salle de sport » + muscles, ou une case par muscle + exercices.
+Les types de départ sont créés selon ces choix (`src/onboarding.ts`), modifiables ensuite
+dans Profil. Un appareil neuf qui se connecte à un compte existant prend les types du compte.
+
+**E-mails** : confirmation d'inscription et mot de passe oublié par **code** à taper dans
+l'app (modèles dans `supabase/email-templates/`, à coller dans Supabase).
 
 Détail du fonctionnement :
 - chaque modification est d'abord enregistrée sur l'appareil, puis envoyée au compte
@@ -173,7 +181,7 @@ npm run test:sync   # teste le moteur de synchro avec un faux serveur (aucun ré
 1. Mettre à jour la base (une fois) : relancer `supabase/schema.sql` puis `supabase/tests/rls.sql`
    dans Supabase → SQL Editor.
 2. Supabase → Authentication → URL Configuration → ajouter `http://localhost:5173` aux
-   *Redirect URLs* (pour les liens « mot de passe oublié » en test).
+   *Redirect URLs* (seulement utile si on revient un jour aux liens dans les e-mails).
 3. `npm run dev`, ouvrir http://localhost:5173 dans deux navigateurs différents (ou un
    navigateur + une fenêtre privée) : ce sont deux « appareils ». Créer un compte, confirmer
    l'e-mail, se connecter des deux côtés, modifier un jour d'un côté, voir l'autre se mettre à jour.

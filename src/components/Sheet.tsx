@@ -13,11 +13,14 @@ export function Sheet({
   title,
   onClose,
   closeLabel = 'OK',
+  dismissible = true,
   children,
 }: {
   title: string
   onClose: () => void
   closeLabel?: string
+  /** Faux : ni tap sur le fond, ni glissement, ni Échap (seul le bouton ferme). */
+  dismissible?: boolean
   children: ReactNode
 }) {
   const backdropRef = useRef<HTMLDivElement>(null)
@@ -85,12 +88,14 @@ export function Sheet({
   }, [])
 
   useEffect(() => {
+    if (!dismissible) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, dismissible])
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (!dismissible) return
     const target = e.target as HTMLElement
     if (target.closest('button, input, textarea')) return
     if (!target.closest('.sheet-handle, .sheet-head')) return
@@ -123,7 +128,11 @@ export function Sheet({
   }
 
   return (
-    <div ref={backdropRef} className="sheet-backdrop" onClick={onClose}>
+    <div
+      ref={backdropRef}
+      className="sheet-backdrop"
+      onClick={dismissible ? onClose : undefined}
+    >
       <div
         ref={sheetRef}
         className="sheet"

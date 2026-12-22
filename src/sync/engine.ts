@@ -219,7 +219,8 @@ export async function prepareLink(ctx: SyncContext): Promise<LinkPlan> {
  * - jours en commun : la version du compte est conservée ;
  * - jours uniquement ici : ils seront envoyés ;
  * - jours uniquement dans le compte : ils sont récupérés ;
- * - types : ceux du compte, plus ceux qui n'existent que sur cet appareil.
+ * - types : ceux du compte, plus ceux qui n'existent que sur cet appareil
+ *   (sauf appareil neuf, sans aucun jour : il prend simplement ceux du compte).
  */
 export async function applyLink(
   ctx: SyncContext,
@@ -232,7 +233,12 @@ export async function applyLink(
   const localOnlyTypes = local.types.filter((t) => !remoteIds.has(t.id))
   let types = [...remoteActive, ...localOnlyTypes]
   let typesChanged = localOnlyTypes.length > 0 || plan.remoteTypes.length === 0
-  if (types.length === 0) {
+  if (plan.localCount === 0 && remoteActive.length > 0) {
+    // Appareil neuf (aucun jour saisi) : ses types de départ ne sont qu'un modèle,
+    // on prend ceux du compte sans les compléter.
+    types = remoteActive
+    typesChanged = false
+  } else if (types.length === 0) {
     types = local.types // le compte n'a plus aucun type : on garde ceux de l'appareil
     typesChanged = true
   }

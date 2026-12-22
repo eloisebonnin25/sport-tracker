@@ -57,6 +57,19 @@ service d'envoi gratuit (SMTP). Exemple : **Brevo** (offre gratuite, ~300 e-mail
 *(Les limites et réglages exacts changent : suis les indications affichées sur les
 deux sites.)*
 
+### Modèles d'e-mail : un code, pas de lien
+
+Brevo réécrit les liens des e-mails pour compter les clics (adresses `…sendibt2.com`),
+et Safari sur iPhone ne les suit pas. L'app utilise donc des **codes** à taper dans
+l'onglet Profil. Dans **Authentication → Emails** (section *Notifications*) :
+
+| Modèle | Objet | Contenu à coller |
+|---|---|---|
+| **Confirm signup** | `Ton code de confirmation – Suivi Sport` | `supabase/email-templates/confirm-signup.html` |
+| **Reset password** | `Ton code pour changer de mot de passe – Suivi Sport` | `supabase/email-templates/reset-password.html` |
+
+Le code doit apparaître grâce à `{{ .Token }}` (ne pas utiliser `{{ .ConfirmationURL }}`).
+
 > Pour tester seule au début, tu peux désactiver temporairement **Confirm email**.
 > **Réactive-le avant d'inviter qui que ce soit**, sinon n'importe qui pourrait créer
 > un compte avec l'adresse e-mail d'une autre personne.

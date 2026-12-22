@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useCloud, type SyncStatus } from '../cloud'
+import { NOT_CONFIRMED, useCloud, type SyncStatus } from '../cloud'
 import { PageHeader } from './PageHeader'
 import { SettingsSections } from './SettingsSections'
 import { Sheet } from './Sheet'
@@ -33,65 +33,110 @@ function statusLabel(status: SyncStatus, pending: number, lastSyncAt?: number) {
   return lastSyncAt ? `Synchronisé ${ago(lastSyncAt)}` : 'Connecté'
 }
 
-type Mode = 'signin' | 'signup' | 'reset'
+/**
+ * signin / signup : formulaire e-mail + mot de passe.
+ * confirm : code reçu après l'inscription. reset → resetCode : mot de passe oublié.
+ * (Codes plutôt que liens : les liens des e-mails passent par le suivi de clics de
+ * Brevo, que Safari sur iPhone ne suit pas, et s'ouvriraient hors de l'app installée.)
+ */
+type Mode = 'signin' | 'signup' | 'confirm' | 'reset' | 'resetCode'
 
-/** Connexion, création de compte, mot de passe oublié. */
+const MIN_CODE = 6
+
+const SUBMIT_LABEL: Record<Mode, string> = {
+  signin: 'Se connecter',
+  signup: 'Créer mon compte',
+  confirm: 'Valider le code',
+  reset: 'Recevoir un code',
+  resetCode: 'Valider le code',
+}
+
+/** Connexion, création de compte (avec code de confirmation), mot de passe oublié. */
 function AuthForm() {
-  const { signIn, signUp, resetPassword } = useCloud()
+  const { signIn, signUp, resetPassword, confirmSignupCode, resendSignupCode, confirmRecoveryCode } =
+    useCloud()
   const [mode, setMode] = useState<Mode>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
 
-  const switchMode = (next: Mode) => {
+  const switchMode = (next: Mode, message = '') => {
     setMode(next)
     setError('')
-    setInfo('')
+    setInfo(message)
+    setCode('')
   }
+
+  const needsPassword = mode === 'signin' || mode === 'signup'
+  const needsCode = mode === 'confirm' || mode === 'resetCode'
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    setInfo('')
-    if (mode !== 'reset' && password.length < MIN_PASSWORD) {
+    if (needsPassword && password.length < MIN_PASSWORD) {
       setError(`Le mot de passe doit faire au moins ${MIN_PASSWORD} caractères.`)
+      return
+    }
+    if (needsCode && code.replace(/\s/g, '').length < MIN_CODE) {
+      setError('Entre le code reçu par e-mail.')
       return
     }
     setBusy(true)
     try {
       if (mode === 'signin') {
         const err = await signIn(email, password)
-        if (err) setError(err)
+        if (err === NOT_CONFIRMED)
+          switchMode('confirm', 'Ton adresse n’est pas encore confirmée : entre le code reçu par e-mail, ou demande-en un nouveau.')
+        else if (err) setError(err)
       } else if (mode === 'signup') {
         const err = await signUp(email, password)
         if (err) setError(err)
-        else {
-          setInfo(
-            'Presque fini ! Si cette adresse n’a pas encore de compte, un e-mail de confirmation vient d’être envoyé : clique sur son lien, puis reviens te connecter ici. (Pense à regarder les courriers indésirables.)',
+        else
+          switchMode(
+            'confirm',
+            `Un code vient d’être envoyé à ${email.trim()} (pense aux courriers indésirables). Si cette adresse a déjà un compte, connecte-toi plutôt.`,
           )
-          setPassword('')
-          setMode('signin')
-        }
-      } else {
+      } else if (mode === 'confirm') {
+        const err = await confirmSignupCode(email, code)
+        // En cas de succès, le code connecte directement (le formulaire disparaît).
+        if (err) setError(err)
+        else switchMode('signin', 'Adresse confirmée ✓ Tu peux te connecter.')
+      } else if (mode === 'reset') {
         const err = await resetPassword(email)
         if (err) setError(err)
-        else {
-          setInfo(
-            'Si un compte existe avec cette adresse, un e-mail vient d’être envoyé avec un lien pour choisir un nouveau mot de passe.',
+        else
+          switchMode(
+            'resetCode',
+            `Si un compte existe pour ${email.trim()}, un code vient d’être envoyé (pense aux courriers indésirables).`,
           )
-          setMode('signin')
-        }
+      } else {
+        const err = await confirmRecoveryCode(email, code)
+        if (err) setError(err)
       }
     } finally {
       setBusy(false)
     }
   }
 
+  const resend = async () => {
+    setError('')
+    setBusy(true)
+    const err = mode === 'confirm' ? await resendSignupCode(email) : await resetPassword(email)
+    setBusy(false)
+    if (err) setError(err)
+    else setInfo('Nouveau code envoyé.')
+  }
+
   return (
     <form className="auth-form" onSubmit={(e) => void submit(e)}>
-      {mode !== 'reset' ? (
+      {mode === 'confirm' ? (
+        <strong>Confirme ton adresse</strong>
+      ) : mode === 'reset' || mode === 'resetCode' ? (
+        <strong>Mot de passe oublié</strong>
+      ) : (
         <div className="seg" role="tablist">
           <button
             type="button"
@@ -112,9 +157,9 @@ function AuthForm() {
             Créer un compte
           </button>
         </div>
-      ) : (
-        <strong>Mot de passe oublié</strong>
       )}
+
+      {info && <p className="msg-info">{info}</p>}
 
       <label className="field">
         <span>Adresse e-mail</span>
@@ -124,11 +169,26 @@ function AuthForm() {
           autoComplete="email"
           autoCapitalize="none"
           required
+          readOnly={needsCode}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
       </label>
-      {mode !== 'reset' && (
+      {needsCode && (
+        <label className="field">
+          <span>Code reçu par e-mail</span>
+          <input
+            className="code-input"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={12}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+        </label>
+      )}
+      {needsPassword && (
         <label className="field">
           <span>Mot de passe ({MIN_PASSWORD} caractères minimum)</span>
           <input
@@ -142,16 +202,9 @@ function AuthForm() {
       )}
 
       {error && <p className="msg-error">{error}</p>}
-      {info && <p className="msg-info">{info}</p>}
 
       <button type="submit" className="primary wide" disabled={busy}>
-        {busy
-          ? '…'
-          : mode === 'signin'
-            ? 'Se connecter'
-            : mode === 'signup'
-              ? 'Créer mon compte'
-              : 'Envoyer le lien'}
+        {busy ? '…' : SUBMIT_LABEL[mode]}
       </button>
 
       {mode === 'signin' && (
@@ -159,7 +212,12 @@ function AuthForm() {
           Mot de passe oublié ?
         </button>
       )}
-      {mode === 'reset' && (
+      {needsCode && (
+        <button type="button" className="link" disabled={busy} onClick={() => void resend()}>
+          Renvoyer un code
+        </button>
+      )}
+      {!needsPassword && (
         <button type="button" className="link" onClick={() => switchMode('signin')}>
           ← Retour à la connexion
         </button>
@@ -168,7 +226,7 @@ function AuthForm() {
   )
 }
 
-/** Arrivée par le lien « mot de passe oublié ». */
+/** Après le code (ou le lien) « mot de passe oublié ». */
 function RecoveryForm() {
   const { setNewPassword } = useCloud()
   const [password, setPassword] = useState('')

@@ -35,6 +35,11 @@ interface Cloud {
   signIn: (email: string, password: string) => Promise<string | null>
   signUp: (email: string, password: string) => Promise<string | null>
   resetPassword: (email: string) => Promise<string | null>
+  /** Code à 6 chiffres reçu par e-mail après l'inscription. */
+  confirmSignupCode: (email: string, code: string) => Promise<string | null>
+  resendSignupCode: (email: string) => Promise<string | null>
+  /** Code reçu après « mot de passe oublié » : ouvre le choix d'un nouveau mot de passe. */
+  confirmRecoveryCode: (email: string, code: string) => Promise<string | null>
   setNewPassword: (password: string) => Promise<string | null>
   signOut: (wipeDevice: boolean) => Promise<void>
   deleteAccount: () => Promise<string | null>
@@ -57,14 +62,17 @@ function isNetworkError(e: unknown) {
   )
 }
 
+export const NOT_CONFIRMED = 'Adresse e-mail pas encore confirmée : entre le code reçu par e-mail.'
+
 /** Messages d'erreur de Supabase, en français. */
 function frError(e: unknown): string {
   const message = e instanceof Error ? e.message : String(e)
   const m = message.toLowerCase()
   if (isNetworkError(e)) return 'Pas de connexion internet.'
   if (m.includes('invalid login credentials')) return 'E-mail ou mot de passe incorrect.'
-  if (m.includes('email not confirmed'))
-    return 'Adresse e-mail pas encore confirmée : clique sur le lien reçu par e-mail.'
+  if (m.includes('email not confirmed')) return NOT_CONFIRMED
+  if (m.includes('token has expired') || m.includes('otp') || m.includes('invalid token'))
+    return 'Code incorrect ou expiré.'
   if (m.includes('already registered')) return 'Un compte existe déjà avec cette adresse.'
   if (m.includes('should be at least') || m.includes('weak'))
     return 'Mot de passe trop court ou trop faible (8 caractères minimum).'
@@ -240,6 +248,34 @@ export function CloudProvider({ children }: { children: ReactNode }) {
     return err ? frError(err) : null
   }, [])
 
+  const confirmSignupCode = useCallback<Cloud['confirmSignupCode']>(async (mail, code) => {
+    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    const email = mail.trim()
+    const token = code.replace(/\s/g, '')
+    let { error: err } = await supabase.auth.verifyOtp({ email, token, type: 'signup' })
+    // Selon la version du serveur, le code d'inscription est aussi accepté en type « email ».
+    if (err) ({ error: err } = await supabase.auth.verifyOtp({ email, token, type: 'email' }))
+    return err ? frError(err) : null
+  }, [])
+
+  const resendSignupCode = useCallback<Cloud['resendSignupCode']>(async (mail) => {
+    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    const { error: err } = await supabase.auth.resend({ type: 'signup', email: mail.trim() })
+    return err ? frError(err) : null
+  }, [])
+
+  const confirmRecoveryCode = useCallback<Cloud['confirmRecoveryCode']>(async (mail, code) => {
+    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    const { error: err } = await supabase.auth.verifyOtp({
+      email: mail.trim(),
+      token: code.replace(/\s/g, ''),
+      type: 'recovery',
+    })
+    if (err) return frError(err)
+    setRecovery(true)
+    return null
+  }, [])
+
   const setNewPassword = useCallback<Cloud['setNewPassword']>(async (password) => {
     if (!supabase) return 'Comptes indisponibles dans cette version.'
     const { error: err } = await supabase.auth.updateUser({ password })
@@ -323,6 +359,9 @@ export function CloudProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       resetPassword,
+      confirmSignupCode,
+      resendSignupCode,
+      confirmRecoveryCode,
       setNewPassword,
       signOut,
       deleteAccount,
@@ -343,6 +382,9 @@ export function CloudProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       resetPassword,
+      confirmSignupCode,
+      resendSignupCode,
+      confirmRecoveryCode,
       setNewPassword,
       signOut,
       deleteAccount,
