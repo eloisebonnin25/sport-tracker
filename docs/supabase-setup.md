@@ -27,6 +27,9 @@ Tout est gratuit. Compte à prévoir : ~20 minutes.
 4. **Test de sécurité** : nouvelle requête avec le contenu de `supabase/tests/rls.sql`
    → **Run**. Attendu : le message `OK : isolation vérifiée`.
    S'il affiche `FAIL`, ne va pas plus loin et préviens-moi.
+5. **Mise à jour** : `schema.sql` évolue (ex. colonne `edited_at` pour la règle « la
+   modification la plus récente gagne »). Après chaque `git pull` qui le modifie, relance
+   `schema.sql` puis `rls.sql` : c'est sans danger et sans perte de données.
 
 ## 3. Connexion par e-mail
 
@@ -37,7 +40,8 @@ Tout est gratuit. Compte à prévoir : ~20 minutes.
 
 **Authentication → URL Configuration** :
 - Site URL : `https://eloisebonnin25.github.io/sport-tracker/`
-- Redirect URLs : la même adresse.
+- Redirect URLs : la même adresse. Pour tester en local, ajoute aussi
+  `http://localhost:5173` (sans risque : ce lien ne fonctionne que sur ton PC).
 
 ### Envoi des e-mails (confirmation d'inscription, mot de passe oublié)
 

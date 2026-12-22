@@ -1,6 +1,8 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import './App.css'
+import { CloudProvider } from './cloud'
 import { JournalView } from './components/JournalView'
+import { LinkSheet } from './components/LinkSheet'
 import { ProfileView } from './components/ProfileView'
 import { SettingsView } from './components/SettingsView'
 import { StatsView } from './components/StatsView'
@@ -52,6 +54,7 @@ function Shell() {
           </button>
         ))}
       </nav>
+      <LinkSheet />
     </div>
   )
 }
@@ -59,7 +62,9 @@ function Shell() {
 export default function App() {
   return (
     <StoreProvider>
-      <Shell />
+      <CloudProvider>
+        <Shell />
+      </CloudProvider>
     </StoreProvider>
   )
 }

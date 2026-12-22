@@ -78,8 +78,20 @@ Guide complet de mise en place : [`docs/supabase-setup.md`](docs/supabase-setup.
 | Conflit (même jour modifié sur 2 appareils) | sans objet | la dernière modification écrase l'autre |
 
 Au premier login, les données locales existantes sont envoyées sur le compte (avec confirmation).
-_État : la connexion et la synchro sont en cours de développement ; pour l'instant l'app est
-100 % locale._
+_État : connexion et synchro codées sur la branche `feature/comptes` (pas encore en ligne
+tant que la branche n'est pas fusionnée dans `main`)._
+
+Détail du fonctionnement :
+- chaque modification est d'abord enregistrée sur l'appareil, puis envoyée au compte
+  (1,5 s plus tard) ; l'app récupère aussi les changements des autres appareils à
+  l'ouverture, au retour de connexion, et toutes les 2 minutes ;
+- **conflit** : la modification la plus récente gagne (le serveur ignore une modification
+  plus ancienne que celle qu'il a déjà : voir `edited_at` dans `supabase/schema.sql`) ;
+- **suppressions** : propagées par des « pierres tombales » (`deleted_at`) ;
+- **première connexion** sur un appareil qui a déjà des données et dont le compte en a
+  aussi : une fenêtre explique la fusion (jours en commun : version du compte conservée) et
+  propose de télécharger une sauvegarde avant ;
+- **déconnexion** : au choix, garder les données sur l'appareil ou les effacer (appareil partagé).
 
 ### Sauvegarde
 
@@ -141,17 +153,43 @@ npm run dev        # http://localhost:5173
 npm run build      # build de production (dist/)
 ```
 
-Pour tester la synchro en local, créer un fichier `.env.local` (ignoré par git) :
+Pour que l'app se connecte à Supabase en local, créer un fichier `.env.local` (ignoré par git) :
 
 ```
 VITE_SUPABASE_URL=https://nadtvsnudkkubqmsvoen.supabase.co
 VITE_SUPABASE_ANON_KEY=<clé publique>
 ```
 
+Sans ces deux variables, l'app fonctionne en mode local seul (onglet Profil : « Mode local »).
+En production, elles viennent des secrets GitHub `SUPABASE_URL` et `SUPABASE_ANON_KEY`
+(voir `.github/workflows/deploy.yml`).
+
+```bash
+npm run test:sync   # teste le moteur de synchro avec un faux serveur (aucun réseau)
+```
+
+### Tester les comptes avant de publier
+
+1. Mettre à jour la base (une fois) : relancer `supabase/schema.sql` puis `supabase/tests/rls.sql`
+   dans Supabase → SQL Editor.
+2. Supabase → Authentication → URL Configuration → ajouter `http://localhost:5173` aux
+   *Redirect URLs* (pour les liens « mot de passe oublié » en test).
+3. `npm run dev`, ouvrir http://localhost:5173 dans deux navigateurs différents (ou un
+   navigateur + une fenêtre privée) : ce sont deux « appareils ». Créer un compte, confirmer
+   l'e-mail, se connecter des deux côtés, modifier un jour d'un côté, voir l'autre se mettre à jour.
+4. Astuce Gmail : `prenom.nom+test1@gmail.com` arrive dans la même boîte, ce qui permet de créer
+   plusieurs comptes de test.
+5. Sur téléphone (même Wi-Fi que le PC) : `npm run dev -- --host`, puis ouvrir l'adresse
+   « Network » affichée. Les données de test sont séparées de celles de l'app en ligne.
+
 ## Architecture
 
 - `src/db.ts` : stockage local IndexedDB (base `sport-tracker-2`)
 - `src/store.tsx` : état global + persistance
+- `src/cloud.tsx` : connexion (Supabase Auth) + déclenchement de la synchro
+- `src/supabase.ts` : client Supabase (URL + clé publique lues dans `VITE_SUPABASE_*`)
+- `src/sync/engine.ts` : moteur de synchro (pur, testé) ; `remote.ts` : accès aux tables ;
+  `state.ts` : modifications en attente, enregistrées sur l'appareil
 - `src/types.ts`, `src/sessions.ts`, `src/migrate.ts` : modèle des séances et migration de l'ancien format
 - `src/components/*` : écrans (Aujourd'hui, Journal, Stats, Profil, Réglages)
 - `vite.config.ts` : configuration PWA (manifest + service worker, mise à jour auto)

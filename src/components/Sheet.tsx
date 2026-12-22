@@ -12,10 +12,12 @@ const CLOSE_DISTANCE = 90
 export function Sheet({
   title,
   onClose,
+  closeLabel = 'OK',
   children,
 }: {
   title: string
   onClose: () => void
+  closeLabel?: string
   children: ReactNode
 }) {
   const backdropRef = useRef<HTMLDivElement>(null)
@@ -140,7 +142,7 @@ export function Sheet({
         <div className="sheet-head">
           <h2>{title}</h2>
           <button type="button" className="primary" onClick={onClose}>
-            OK
+            {closeLabel}
           </button>
         </div>
         {children}

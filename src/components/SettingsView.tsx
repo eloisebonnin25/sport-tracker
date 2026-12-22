@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { downloadBackup } from '../backup'
+import { useCloud } from '../cloud'
 import { migrateLegacy } from '../migrate'
 import { KINDS, normalizeTypes } from '../sessions'
 import { useStore } from '../store'
@@ -229,6 +231,7 @@ function TypeEditor({
 
 export function SettingsView() {
   const { types, setTypes, exportBackup, importBackup, entries } = useStore()
+  const cloud = useCloud()
   const fileRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
   const [isError, setIsError] = useState(false)
@@ -263,14 +266,7 @@ export function SettingsView() {
   }
 
   const doExport = () => {
-    const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], {
-      type: 'application/json',
-    })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `suivi-sport-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
+    downloadBackup(exportBackup())
     notify('Sauvegarde téléchargée.')
   }
 
@@ -279,7 +275,7 @@ export function SettingsView() {
       const data = parseBackup(await file.text())
       if (
         !confirm(
-          `Remplacer TOUTES les données actuelles par ce fichier (${data.entries.length} jour(s), ${data.types.length} type(s) de séance) ?`,
+          `Remplacer TOUTES les données actuelles${cloud.user ? ' (y compris celles de ton compte)' : ''} par ce fichier (${data.entries.length} jour(s), ${data.types.length} type(s) de séance) ?`,
         )
       )
         return
@@ -318,9 +314,10 @@ export function SettingsView() {
 
       <h2 className="section-title">Données</h2>
       <p className="hint">
-        Tes données sont stockées sur cet appareil et fonctionnent hors ligne. Fais une
-        sauvegarde de temps en temps (la synchronisation entre appareils arrivera
-        ensuite).
+        Tes données sont stockées sur cet appareil et fonctionnent hors ligne. Avec un
+        compte (onglet Profil), elles sont aussi copiées en ligne et synchronisées entre
+        tes appareils. Fais quand même une sauvegarde de temps en temps : le service
+        gratuit n'en fait pas automatiquement.
       </p>
       <div className="format-box">
         <strong>Format des fichiers</strong>

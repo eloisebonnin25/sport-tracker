@@ -1,6 +1,7 @@
 import { openDB } from 'idb'
 import { LEGACY_DEFAULT_CATEGORIES, migrateLegacy } from './migrate'
 import { normalizeTypes } from './sessions'
+import type { SyncState } from './sync/types'
 import {
   DEFAULT_TYPES,
   type Entry,
@@ -78,6 +79,29 @@ export async function deleteEntry(date: string) {
 
 export async function putTypes(types: SessionType[]) {
   await (await dbPromise).put('meta', types, 'types')
+}
+
+/** État de synchro (clé « sync » du magasin « meta » : la base garde le même schéma). */
+export async function loadSyncState(): Promise<SyncState | undefined> {
+  return (await (await dbPromise).get('meta', 'sync')) as SyncState | undefined
+}
+
+export async function saveSyncState(state: SyncState) {
+  await (await dbPromise).put('meta', state, 'sync')
+}
+
+/** Applique des changements venus du serveur, en une seule transaction. */
+export async function applyPatch(
+  upserts: Entry[],
+  deletes: string[],
+  types?: SessionType[],
+) {
+  const db = await dbPromise
+  const tx = db.transaction(['entries', 'meta'], 'readwrite')
+  for (const e of upserts) await tx.objectStore('entries').put(e)
+  for (const d of deletes) await tx.objectStore('entries').delete(d)
+  if (types) await tx.objectStore('meta').put(types, 'types')
+  await tx.done
 }
 
 export async function replaceAll(entries: Entry[], types: SessionType[]) {

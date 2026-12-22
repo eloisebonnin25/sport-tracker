@@ -23,6 +23,7 @@ create table if not exists public.session_types (
   groups     text[]      not null default '{}' check (cardinality(groups) <= 100),
   position   int         not null default 0,
   updated_at timestamptz not null default now(),
+  edited_at  timestamptz not null default now(),
   deleted_at timestamptz,
   primary key (user_id, id)
 );
@@ -38,6 +39,7 @@ create table if not exists public.entries (
   weight     numeric(5, 2) check (weight > 0 and weight < 500),
   note       text        check (char_length(note) <= 5000),
   updated_at timestamptz not null default now(),
+  edited_at  timestamptz not null default now(),
   -- « pierre tombale » : permet de propager une suppression aux autres appareils
   deleted_at timestamptz,
   primary key (user_id, date)
@@ -48,7 +50,19 @@ create index if not exists entries_user_updated_idx
 create index if not exists session_types_user_updated_idx
   on public.session_types (user_id, updated_at);
 
--- ---------- updated_at maintenu par le serveur ----------
+-- Mise à jour d'une base créée avant l'ajout de « edited_at » (sans effet sinon)
+alter table public.session_types add column if not exists edited_at timestamptz not null default now();
+alter table public.entries       add column if not exists edited_at timestamptz not null default now();
+
+-- ---------- Horodatages maintenus par le serveur ----------
+--
+-- updated_at : heure d'arrivée sur le serveur (sert aux appareils pour savoir
+--              « qu'est-ce qui a changé depuis ma dernière synchro »).
+-- edited_at  : heure de la modification réelle, envoyée par l'appareil.
+--              RÈGLE : une modification plus ANCIENNE que celle déjà enregistrée
+--              est ignorée (la dernière modification gagne, même si un appareil
+--              hors ligne se synchronise tard). L'heure est plafonnée à
+--              « maintenant » pour qu'une horloge déréglée ne gagne pas à vie.
 
 create or replace function public.touch_updated_at()
 returns trigger
@@ -56,6 +70,10 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  if tg_op = 'UPDATE' and new.edited_at < old.edited_at then
+    return null; -- modification périmée : ligne laissée telle quelle
+  end if;
+  new.edited_at = least(new.edited_at, now());
   new.updated_at = now();
   return new;
 end;

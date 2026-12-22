@@ -526,6 +526,123 @@ button.danger {
   padding: 2px 8px;
 }
 
+/* ---------- Compte : formulaire, statut ---------- */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.auth-form .field {
+  margin-top: 8px;
+}
+.seg {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.seg button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 8px 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.seg button.on {
+  background: var(--black);
+  color: var(--bg);
+  font-weight: 600;
+}
+button.primary.wide,
+button.secondary.wide {
+  width: 100%;
+  padding: 12px 14px;
+}
+.auth-form button.primary.wide {
+  margin-top: 14px;
+}
+button.link {
+  align-self: center;
+  margin-top: 10px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  text-decoration: underline;
+  font-size: 0.85rem;
+}
+.msg-info {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.auth-form .msg-error {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}
+.sync-status::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+.sync-status.syncing::before {
+  background: #f59e0b;
+}
+.sync-status.offline::before {
+  background: var(--muted);
+}
+.sync-status.error::before {
+  background: #dc2626;
+}
+.profile-card + .hint,
+.profile-card + .msg-error,
+.profile-card + .row-buttons {
+  margin-top: 10px;
+}
+.profile-card > div:last-child {
+  min-width: 0;
+}
+.profile-card strong {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Fenêtres d'information ---------- */
+.sheet-intro {
+  margin: 4px 0 8px;
+}
+.link-list {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.sheet-actions .hint {
+  margin: 0 0 6px;
+  text-align: center;
+}
+
 /* ---------- Format des fichiers ---------- */
 .format-box {
   background: var(--card);

@@ -79,6 +79,48 @@ begin
   end if;
 end $$;
 
+-- ---- La dernière modification gagne (edited_at) ----
+-- (dates dans le passé : le serveur plafonne edited_at à « maintenant »)
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+
+insert into public.entries (date, weight, edited_at)
+values ('2020-02-01', 70, '2020-02-01 10:00+00')
+on conflict (user_id, date) do update
+  set weight = excluded.weight, edited_at = excluded.edited_at;
+
+-- modification plus ANCIENNE (09:00) arrivant après : doit être ignorée
+insert into public.entries (date, weight, edited_at)
+values ('2020-02-01', 65, '2020-02-01 09:00+00')
+on conflict (user_id, date) do update
+  set weight = excluded.weight, edited_at = excluded.edited_at;
+
+do $$
+declare w numeric;
+begin
+  select weight into w from public.entries where date = '2020-02-01';
+  if w is distinct from 70 then
+    raise exception 'FAIL : une modification plus ancienne a écrasé la plus récente (poids = %)', w;
+  end if;
+end $$;
+
+-- modification plus RÉCENTE (11:00) : doit être appliquée
+insert into public.entries (date, weight, edited_at)
+values ('2020-02-01', 72, '2020-02-01 11:00+00')
+on conflict (user_id, date) do update
+  set weight = excluded.weight, edited_at = excluded.edited_at;
+
+do $$
+declare w numeric;
+begin
+  select weight into w from public.entries where date = '2020-02-01';
+  if w is distinct from 72 then
+    raise exception 'FAIL : une modification plus récente n''a pas été appliquée (poids = %)', w;
+  end if;
+end $$;
+
 -- ---- La ligne de A est intacte ----
 reset role;
 do $$

@@ -10,6 +10,14 @@ import {
 } from 'react'
 import * as db from './db'
 import {
+  loadSyncState,
+  markEntries,
+  markEntry,
+  markTypes,
+  resetSyncState,
+} from './sync/state'
+import type { RemotePatch } from './sync/types'
+import {
   DEFAULT_TYPES,
   type BackupFile,
   type Entry,
@@ -29,6 +37,12 @@ interface Store {
   setTypes: (types: SessionType[]) => void
   exportBackup: () => BackupFile
   importBackup: (backup: BackupFile) => Promise<void>
+  /** Pour la synchro : lecture synchrone des données locales. */
+  readLocal: () => { entries: Entry[]; types: SessionType[] }
+  /** Pour la synchro : applique des changements venus du compte (sans les renvoyer). */
+  applyRemote: (patch: RemotePatch) => Promise<void>
+  /** Efface les données de cet appareil et remet les types par défaut. */
+  resetLocal: () => Promise<void>
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -44,11 +58,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [types, setTypesState] = useState<SessionType[]>(DEFAULT_TYPES)
   // Référence synchrone : évite les écritures perdues si deux modifs s'enchaînent.
   const entriesRef = useRef(entries)
+  const typesRef = useRef<SessionType[]>(DEFAULT_TYPES)
 
   useEffect(() => {
-    db.loadAll().then(({ entries: list, types: loaded }) => {
+    Promise.all([db.loadAll(), loadSyncState()]).then(([{ entries: list, types: loaded }]) => {
       const map = Object.fromEntries(list.map((e) => [e.date, e]))
       entriesRef.current = map
+      typesRef.current = loaded
       setEntries(map)
       setTypesState(loaded)
       setReady(true)
@@ -60,11 +76,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const commit = useCallback((entry: Entry) => {
     const next = { ...entriesRef.current }
     if (isEmpty(entry)) {
+      const existed = entry.date in next
       delete next[entry.date]
       void db.deleteEntry(entry.date)
+      if (existed) markEntry(entry.date, 'delete')
     } else {
       next[entry.date] = entry
       void db.putEntry(entry)
+      markEntry(entry.date, 'put')
     }
     entriesRef.current = next
     setEntries(next)
@@ -104,8 +123,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   )
 
   const setTypes = useCallback((next: SessionType[]) => {
+    typesRef.current = next
     setTypesState(next)
     void db.putTypes(next)
+    markTypes()
   }, [])
 
   const exportBackup = useCallback(
@@ -122,11 +143,46 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   )
 
   const importBackup = useCallback(async (backup: BackupFile) => {
+    const before = Object.keys(entriesRef.current)
     await db.replaceAll(backup.entries, backup.types)
     const map = Object.fromEntries(backup.entries.map((e) => [e.date, e]))
     entriesRef.current = map
+    typesRef.current = backup.types
     setEntries(map)
     setTypesState(backup.types)
+    // Avec un compte : l'import remplace aussi les données du compte.
+    markEntries([
+      ...before.filter((d) => !(d in map)).map((date) => ({ date, op: 'delete' as const })),
+      ...backup.entries.map((e) => ({ date: e.date, op: 'put' as const })),
+    ])
+    markTypes()
+  }, [])
+
+  const readLocal = useCallback(
+    () => ({ entries: Object.values(entriesRef.current), types: typesRef.current }),
+    [],
+  )
+
+  const applyRemote = useCallback(async (patch: RemotePatch) => {
+    const next = { ...entriesRef.current }
+    for (const e of patch.upserts) next[e.date] = e
+    for (const d of patch.deletes) delete next[d]
+    entriesRef.current = next
+    setEntries(next)
+    if (patch.types) {
+      typesRef.current = patch.types
+      setTypesState(patch.types)
+    }
+    await db.applyPatch(patch.upserts, patch.deletes, patch.types)
+  }, [])
+
+  const resetLocal = useCallback(async () => {
+    entriesRef.current = {}
+    typesRef.current = DEFAULT_TYPES
+    setEntries({})
+    setTypesState(DEFAULT_TYPES)
+    resetSyncState()
+    await db.replaceAll([], DEFAULT_TYPES)
   }, [])
 
   const value = useMemo<Store>(
@@ -141,6 +197,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTypes,
       exportBackup,
       importBackup,
+      readLocal,
+      applyRemote,
+      resetLocal,
     }),
     [
       ready,
@@ -153,6 +212,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTypes,
       exportBackup,
       importBackup,
+      readLocal,
+      applyRemote,
+      resetLocal,
     ],
   )
 
