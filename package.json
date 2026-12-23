@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:sync": "node scripts/test-sync.ts"
+    "test": "node scripts/test-sync.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

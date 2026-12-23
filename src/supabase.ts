@@ -11,7 +11,9 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const cloudConfigured = Boolean(url && key)
 
 /**
- * Vrai si la page a été ouverte par le lien « mot de passe oublié ».
+ * Vrai si la page a été ouverte par un lien « mot de passe oublié ». Les e-mails
+ * envoient désormais un code (supabase/email-templates/) ; ceci reste en secours
+ * si un modèle d'e-mail contient encore un lien.
  * À lire AVANT la création du client, qui retire les infos de l'adresse.
  */
 export const openedFromRecoveryLink =
@@ -20,7 +22,7 @@ export const openedFromRecoveryLink =
 export const supabase = cloudConfigured
   ? createClient(url as string, key as string, {
       auth: {
-        // « implicit » : les liens des e-mails fonctionnent même s'ils s'ouvrent
+        // « implicit » : un éventuel lien d'e-mail fonctionne même s'il s'ouvre
         // dans un autre navigateur que l'app installée (cas fréquent sur iPhone).
         flowType: 'implicit',
         persistSession: true,

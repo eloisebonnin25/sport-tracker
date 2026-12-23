@@ -390,7 +390,7 @@ export function ProfileView() {
 
   return (
     <section className="view">
-      <PageHeader title="Profil" />
+      <PageHeader eyebrow="Profil" title="Compte et réglages" />
       {body}
       {signingOut && <SignOutSheet onClose={() => setSigningOut(false)} />}
 

@@ -21,7 +21,14 @@ export function normalizeTypes(types: SessionType[]): SessionType[] {
   )
 }
 
+/** Nombre affiché à la française (virgule, 2 décimales au plus). */
 export const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
+
+/** Nombre saisi avec une virgule ou un point ; undefined si illisible. */
+export function parseNum(text: string): number | undefined {
+  const n = parseFloat(text.replace(',', '.'))
+  return Number.isNaN(n) ? undefined : n
+}
 
 export function formatDuration(min: number): string {
   if (min < 60) return `${fmtNum(min)} min`

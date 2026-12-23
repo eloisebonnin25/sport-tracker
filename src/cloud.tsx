@@ -23,7 +23,7 @@ interface Cloud {
   configured: boolean
   authReady: boolean
   user: { id: string; email: string } | null
-  /** Arrivé par le lien « mot de passe oublié » : demander un nouveau mot de passe. */
+  /** Code (ou ancien lien) « mot de passe oublié » validé : demander un nouveau mot de passe. */
   recovery: boolean
   status: SyncStatus
   error?: string
@@ -61,6 +61,8 @@ function isNetworkError(e: unknown) {
     /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(msg)
   )
 }
+
+const NO_CLOUD = 'Comptes indisponibles dans cette version.'
 
 export const NOT_CONFIRMED = 'Adresse e-mail pas encore confirmée : entre le code reçu par e-mail.'
 
@@ -225,7 +227,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
 
   /* ---- Actions ---- */
   const signIn = useCallback<Cloud['signIn']>(async (mail, password) => {
-    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    if (!supabase) return NO_CLOUD
     const { error: err } = await supabase.auth.signInWithPassword({
       email: mail.trim(),
       password,
@@ -234,14 +236,14 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signUp = useCallback<Cloud['signUp']>(async (mail, password) => {
-    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    if (!supabase) return NO_CLOUD
     const { error: err } = await supabase.auth.signUp({ email: mail.trim(), password })
     // Succès (ou adresse déjà connue : Supabase répond pareil, volontairement).
     return err ? frError(err) : null
   }, [])
 
   const resetPassword = useCallback<Cloud['resetPassword']>(async (mail) => {
-    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    if (!supabase) return NO_CLOUD
     const { error: err } = await supabase.auth.resetPasswordForEmail(mail.trim(), {
       redirectTo: location.origin + location.pathname,
     })
@@ -249,7 +251,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const confirmSignupCode = useCallback<Cloud['confirmSignupCode']>(async (mail, code) => {
-    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    if (!supabase) return NO_CLOUD
     const email = mail.trim()
     const token = code.replace(/\s/g, '')
     let { error: err } = await supabase.auth.verifyOtp({ email, token, type: 'signup' })
@@ -259,13 +261,13 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const resendSignupCode = useCallback<Cloud['resendSignupCode']>(async (mail) => {
-    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    if (!supabase) return NO_CLOUD
     const { error: err } = await supabase.auth.resend({ type: 'signup', email: mail.trim() })
     return err ? frError(err) : null
   }, [])
 
   const confirmRecoveryCode = useCallback<Cloud['confirmRecoveryCode']>(async (mail, code) => {
-    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    if (!supabase) return NO_CLOUD
     const { error: err } = await supabase.auth.verifyOtp({
       email: mail.trim(),
       token: code.replace(/\s/g, ''),
@@ -277,7 +279,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setNewPassword = useCallback<Cloud['setNewPassword']>(async (password) => {
-    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    if (!supabase) return NO_CLOUD
     const { error: err } = await supabase.auth.updateUser({ password })
     if (err) return frError(err)
     setRecovery(false)
@@ -310,7 +312,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   )
 
   const deleteAccount = useCallback<Cloud['deleteAccount']>(async () => {
-    if (!supabase) return 'Comptes indisponibles dans cette version.'
+    if (!supabase) return NO_CLOUD
     const { error: err } = await supabase.rpc('delete_my_account')
     if (err) return frError(err)
     await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)

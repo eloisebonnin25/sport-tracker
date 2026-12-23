@@ -35,7 +35,7 @@ export function entryFromRow(r: RemoteEntry): Entry {
   return e
 }
 
-export function typeFromRow(r: RemoteType): SessionType {
+function typeFromRow(r: RemoteType): SessionType {
   const t: SessionType = { id: r.id, label: r.label, color: r.color, kind: r.kind }
   if (r.kind === 'strength' || r.groups.length) t.groups = [...r.groups]
   return t
@@ -99,6 +99,14 @@ async function pushEntries(ctx: SyncContext) {
   }
 }
 
+/**
+ * Le serveur refuserait tout l'envoi si une limite était dépassée (voir supabase/schema.sql).
+ * Copie de MAX_LABEL (types.ts) : ce fichier n'importe que des types, pour rester testable avec Node seul.
+ */
+const MAX_LABEL = 60
+const MAX_GROUPS = 100
+const clampLabel = (s: string, fallback: string) => s.trim().slice(0, MAX_LABEL) || fallback
+
 async function pushTypes(ctx: SyncContext) {
   const at = ctx.state.get().typesPendingAt
   if (at === undefined) return
@@ -111,10 +119,10 @@ async function pushTypes(ctx: SyncContext) {
   await ctx.remote.upsertTypes(
     types.map((t, position) => ({
       id: t.id,
-      label: t.label,
+      label: clampLabel(t.label, 'Sans nom'),
       color: t.color,
       kind: t.kind,
-      groups: t.groups ?? [],
+      groups: (t.groups ?? []).slice(0, MAX_GROUPS),
       position,
       edited_at: iso(at),
       deleted_at: null,

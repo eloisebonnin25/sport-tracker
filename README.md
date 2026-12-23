@@ -173,7 +173,7 @@ En production, elles viennent des secrets GitHub `SUPABASE_URL` et `SUPABASE_ANO
 (voir `.github/workflows/deploy.yml`).
 
 ```bash
-npm run test:sync   # teste le moteur de synchro avec un faux serveur (aucun réseau)
+npm test            # teste le moteur de synchro avec un faux serveur (aucun réseau)
 ```
 
 ### Tester les comptes avant de publier
@@ -199,20 +199,24 @@ npm run test:sync   # teste le moteur de synchro avec un faux serveur (aucun ré
 - `src/sync/engine.ts` : moteur de synchro (pur, testé) ; `remote.ts` : accès aux tables ;
   `state.ts` : modifications en attente, enregistrées sur l'appareil
 - `src/types.ts`, `src/sessions.ts`, `src/migrate.ts` : modèle des séances et migration de l'ancien format
+- `src/onboarding.ts` + `src/components/Onboarding.tsx` : accueil de première ouverture (choix des sports)
 - `src/components/*` : écrans (Aujourd'hui, Journal, Stats, Profil ; les réglages de séance et les données sont dans Profil)
 - `vite.config.ts` : configuration PWA (manifest + service worker, mise à jour auto)
 - `supabase/schema.sql` : tables, sécurité par ligne, droits, fonctions
 - `supabase/tests/rls.sql` : test d'isolation entre utilisateurs
+- `supabase/email-templates/` : e-mails avec code (à coller dans Supabase)
+- `scripts/test-sync.ts` : tests du moteur de synchro (`npm test`)
 
 ## Déploiement
 
-Chaque `git push` sur `main` déclenche `.github/workflows/deploy.yml` et publie l'app sur
-GitHub Pages. Seule la branche `main` peut déployer.
+Chaque `git push` sur `main` déclenche `.github/workflows/deploy.yml` : lint, tests, build,
+puis publication sur GitHub Pages. Si le lint ou un test échoue, rien n'est publié (l'ancienne
+version reste en ligne). Seule la branche `main` peut déployer.
 
 ## Branches et retour arrière
 
 - `main` : version en ligne.
-- `feature/comptes` : travail en cours sur les comptes et la synchro.
+- `feature/comptes` : branche de travail (fusionnée dans `main` au fil de l'eau).
 - Tags : `v0.1-cases-simples` (ancienne version), `v0.2-types-de-seance` (version actuelle).
 - Les anciennes données locales (base `sport-tracker`) ne sont jamais modifiées par les
   nouvelles versions : on peut revenir à un tag sans perdre de données.

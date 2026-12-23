@@ -1,6 +1,33 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+/**
+ * Politique de sécurité (CSP) de la version en ligne : scripts du site uniquement,
+ * échanges réseau seulement avec le site et Supabase. GitHub Pages ne permet pas
+ * d'en-têtes HTTP : elle est donc posée en <meta>. Pas en dev (Vite y injecte des scripts).
+ * 'unsafe-inline' pour les styles : couleurs des séances posées en style="…".
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "connect-src 'self' https://*.supabase.co",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ')
+
+const csp = (): Plugin => ({
+  name: 'csp-meta',
+  apply: 'build',
+  transformIndexHtml: (html) =>
+    html.replace(
+      '<meta charset="UTF-8" />',
+      `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
+    ),
+})
 
 // base './' : l'app fonctionne quel que soit le sous-dossier d'hébergement
 // (GitHub Pages : https://<user>.github.io/sport-tracker/).
@@ -8,6 +35,7 @@ export default defineConfig({
   base: './',
   plugins: [
     react(),
+    csp(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],

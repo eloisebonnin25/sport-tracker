@@ -7,7 +7,7 @@ import {
   monthName,
   useTodayKey,
 } from '../dates'
-import { hasSession, summarize } from '../sessions'
+import { fmtNum, hasSession, summarize } from '../sessions'
 import { useStore } from '../store'
 import { EntryForm } from './EntryForm'
 import { PageHeader } from './PageHeader'
@@ -128,25 +128,27 @@ export function JournalView() {
         </button>
       </PageHeader>
 
-      <div className="seg view-switch" role="tablist" aria-label="Affichage">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'list'}
-          className={mode === 'list' ? 'on' : ''}
-          onClick={() => setMode('list')}
-        >
-          Liste
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'month'}
-          className={mode === 'month' ? 'on' : ''}
-          onClick={() => setMode('month')}
-        >
-          Mois
-        </button>
+      <div className="view-bar">
+        <div className="seg view-switch" role="tablist" aria-label="Affichage">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'list'}
+            className={mode === 'list' ? 'on' : ''}
+            onClick={() => setMode('list')}
+          >
+            Liste
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'month'}
+            className={mode === 'month' ? 'on' : ''}
+            onClick={() => setMode('month')}
+          >
+            Mois
+          </button>
+        </div>
       </div>
 
       <div className="totals">
@@ -199,9 +201,7 @@ export function JournalView() {
                     {e?.note && <span className="day-note">{e.note}</span>}
                   </span>
                   {e?.weight !== undefined && (
-                    <span className="day-weight">
-                      {String(e.weight).replace('.', ',')} kg
-                    </span>
+                    <span className="day-weight">{fmtNum(e.weight)} kg</span>
                   )}
                 </button>
               </li>

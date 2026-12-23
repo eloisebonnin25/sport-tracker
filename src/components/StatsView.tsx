@@ -97,7 +97,7 @@ export function StatsView() {
 
   return (
     <section className="view">
-      <PageHeader title="Stats">
+      <PageHeader eyebrow="Stats" title={`Année ${year}`}>
         <select
           value={year}
           onChange={(e) => setYear(Number(e.target.value))}
@@ -136,7 +136,7 @@ export function StatsView() {
                   (max: number) => Math.ceil(max + 1),
                 ]}
               />
-              <Tooltip formatter={(v) => [`${v} kg`, 'Poids']} />
+              <Tooltip formatter={(v) => [`${fmtNum(Number(v))} kg`, 'Poids']} />
               <Line
                 type="monotone"
                 dataKey="weight"

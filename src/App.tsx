@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useEffect, useState, type CSSProperties } from 'react'
 import './App.css'
 import { CloudProvider, useCloud } from './cloud'
 import { JournalView } from './components/JournalView'
@@ -22,9 +22,16 @@ function Shell() {
   const { ready, onboarded, finishOnboarding } = useStore()
   const cloud = useCloud()
   const [tab, setTabState] = useState<Tab>('today')
+  // Sens de la transition : la page arrive de la droite si l'onglet est plus loin.
+  const [forward, setForward] = useState(true)
 
   // Changer d'onglet repart toujours en haut de page.
   const setTab = (next: Tab) => {
+    if (next === tab) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    setForward(TABS.findIndex((t) => t.id === next) > TABS.findIndex((t) => t.id === tab))
     setTabState(next)
     window.scrollTo(0, 0)
   }
@@ -37,26 +44,34 @@ function Shell() {
   if (!ready) return <div className="loading">Chargement…</div>
 
   const showOnboarding = !onboarded && cloud.authReady && !cloud.user
+  const activeIndex = TABS.findIndex((t) => t.id === tab)
 
   return (
     <div className="app">
       <div className="safe-top-cover" aria-hidden="true" />
       <main>
-        {tab === 'today' && <TodayView />}
-        {tab === 'journal' && <JournalView />}
-        {tab === 'stats' && <StatsView />}
-        {tab === 'profile' && <ProfileView />}
+        {/* key : la page est remontée à chaque changement d'onglet, ce qui rejoue l'animation d'entrée */}
+        <div key={tab} className={`page-anim ${forward ? 'from-right' : 'from-left'}`}>
+          {tab === 'today' && <TodayView />}
+          {tab === 'journal' && <JournalView />}
+          {tab === 'stats' && <StatsView />}
+          {tab === 'profile' && <ProfileView />}
+        </div>
       </main>
-      <nav className="tabbar">
+      <nav className="tabbar" style={{ '--tabs': TABS.length, '--i': activeIndex } as CSSProperties}>
+        <span className="tab-indicator" aria-hidden="true" />
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             className={tab === t.id ? 'active' : ''}
+            aria-label={t.label}
+            aria-current={tab === t.id ? 'page' : undefined}
             onClick={() => setTab(t.id)}
           >
-            <span className="tab-icon">{t.icon}</span>
-            {t.label}
+            <span className="tab-icon" aria-hidden="true">
+              {t.icon}
+            </span>
           </button>
         ))}
       </nav>

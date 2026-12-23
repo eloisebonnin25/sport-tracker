@@ -22,6 +22,8 @@
 
 main {
   padding: 0 16px calc(84px + env(safe-area-inset-bottom));
+  /* la page qui glisse ne doit jamais créer de défilement horizontal (clip : l'en-tête reste « sticky ») */
+  overflow-x: clip;
 }
 
 .loading {
@@ -92,26 +94,83 @@ main {
   margin: 0 auto;
   background: var(--card);
   border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
 }
 .tabbar button {
+  position: relative;
+  z-index: 1;
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 0;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
   border: 0;
   background: none;
-  font-size: 0.65rem;
-  color: var(--muted);
-}
-.tabbar button.active {
-  color: var(--text);
-  font-weight: 600;
 }
 .tab-icon {
-  font-size: 1.15rem;
+  font-size: 1.5rem;
+  line-height: 1;
+  filter: grayscale(1);
+  opacity: 0.5;
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s,
+    filter 0.2s;
+}
+.tabbar button.active .tab-icon {
+  filter: none;
+  opacity: 1;
+  transform: scale(1.12);
+}
+/* Pastille jaune qui glisse d'un onglet à l'autre */
+.tab-indicator {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: calc(100% / var(--tabs));
+  height: 44px;
+  display: grid;
+  place-items: center;
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.35s cubic-bezier(0.34, 1.3, 0.64, 1);
+  pointer-events: none;
+}
+.tab-indicator::before {
+  content: '';
+  width: 64px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--yellow);
+}
+
+/* Transition entre les pages : la nouvelle page glisse depuis le côté de son onglet */
+.page-anim {
+  animation: page-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.page-anim.from-left {
+  --from: -24px;
+}
+.page-anim.from-right {
+  --from: 24px;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-anim {
+    animation: none;
+  }
+  .tab-indicator,
+  .tab-icon {
+    transition: none;
+  }
 }
 
 /* ---------- Entry form ---------- */
@@ -314,8 +373,23 @@ main {
 }
 
 /* Vue « Mois » : calendrier classique, du lundi au dimanche */
-.view-switch {
-  margin-bottom: 10px;
+/* Bascule Liste / Mois : petite, et toujours visible sous l'en-tête pendant le défilement */
+.view-bar {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + var(--header-h));
+  z-index: 2;
+  padding: 2px 0 8px;
+  background: var(--bg);
+}
+.seg.view-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+}
+.seg.view-switch button {
+  flex: none;
+  padding: 4px 14px;
+  font-size: 0.8rem;
 }
 .month-grid {
   display: grid;
@@ -854,13 +928,32 @@ button.link {
   border: 1px solid var(--line);
   background: var(--bg);
 }
+/* Pastille ronde identique partout (iPhone la dessine déjà ainsi ; PC et Android
+   affichaient un gros carré) */
 .type-row input[type='color'] {
+  -webkit-appearance: none;
+  appearance: none;
   width: 38px;
   height: 38px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
+  overflow: hidden;
+  cursor: pointer;
   flex: none;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.type-row input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.type-row input[type='color']::-webkit-color-swatch {
+  border: 3px solid var(--card);
+  border-radius: 50%;
+}
+.type-row input[type='color']::-moz-color-swatch {
+  border: 3px solid var(--card);
+  border-radius: 50%;
 }
 .type-row button {
   width: 34px;

@@ -5,6 +5,9 @@ import { migrateLegacy } from '../migrate'
 import { KINDS, normalizeTypes } from '../sessions'
 import { useStore } from '../store'
 import {
+  MAX_LABEL,
+  MAX_NOTE,
+  MAX_WEIGHT,
   NEW_TYPE_COLORS,
   type BackupFile,
   type LegacyCategory,
@@ -14,6 +17,7 @@ import {
 } from '../types'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const COLOR_RE = /^#[0-9a-fA-F]{6}$/
 const KIND_IDS = Object.keys(KINDS) as SessionKind[]
 // "duration" : ancien modèle accepté à l'import, converti en "simple".
 const ACCEPTED_KINDS = [...KIND_IDS, 'duration']
@@ -48,10 +52,10 @@ const isStr = (x: unknown): x is string => typeof x === 'string'
 function validateEntryCommon(e: { date?: unknown; weight?: unknown; note?: unknown }) {
   if (!isStr(e?.date) || !DATE_RE.test(e.date))
     throw new Error(`Date invalide : « ${String(e?.date)} » (format AAAA-MM-JJ).`)
-  if (e.weight !== undefined && typeof e.weight !== 'number')
-    throw new Error(`Le jour ${e.date} : "weight" doit être un nombre.`)
-  if (e.note !== undefined && !isStr(e.note))
-    throw new Error(`Le jour ${e.date} : "note" doit être du texte.`)
+  if (e.weight !== undefined && (typeof e.weight !== 'number' || !(e.weight > 0 && e.weight < MAX_WEIGHT)))
+    throw new Error(`Le jour ${e.date} : "weight" doit être un nombre entre 0 et ${MAX_WEIGHT}.`)
+  if (e.note !== undefined && (!isStr(e.note) || e.note.length > MAX_NOTE))
+    throw new Error(`Le jour ${e.date} : "note" doit être un texte de ${MAX_NOTE} caractères maximum.`)
 }
 
 /** Vérifie le fichier ; accepte le format actuel (v2) et l'ancien (v1, converti). */
@@ -96,19 +100,29 @@ function parseBackup(text: string): BackupFile {
     !types.every(
       (t) =>
         isStr(t?.id) &&
+        t.id.length > 0 &&
         isStr(t?.label) &&
+        t.label.trim().length > 0 &&
+        t.label.length <= MAX_LABEL &&
         isStr(t?.color) &&
-        ACCEPTED_KINDS.includes(t?.kind as string),
+        COLOR_RE.test(t.color) &&
+        ACCEPTED_KINDS.includes(t?.kind as string) &&
+        (t.groups === undefined || (Array.isArray(t.groups) && t.groups.every(isStr))),
     )
   )
     throw new Error(
-      'Liste "types" invalide (id, label, color et kind attendus ; kind : ' +
+      `Liste "types" invalide (id, label de 1 à ${MAX_LABEL} caractères, color au format #RRGGBB et kind attendus ; kind : ` +
         KIND_IDS.join(', ') +
         ').',
     )
+  if (new Set(types.map((t) => t.id)).size !== types.length)
+    throw new Error('Liste "types" invalide : deux types ont le même "id".')
   if (!Array.isArray(entries)) throw new Error('Liste "entries" manquante.')
+  const dates = new Set<string>()
   for (const e of entries) {
     validateEntryCommon(e)
+    if (dates.has(e.date)) throw new Error(`Le jour ${e.date} apparaît deux fois.`)
+    dates.add(e.date)
     if (typeof e.sessions !== 'object' || e.sessions === null || Array.isArray(e.sessions))
       throw new Error(`Le jour ${e.date} : "sessions" doit être un objet.`)
   }
@@ -132,7 +146,19 @@ function TypeEditor({
   onRemove: () => void
 }) {
   const [newGroup, setNewGroup] = useState('')
+  // Texte en cours de saisie : un nom vide n'est jamais enregistré (ni envoyé au compte).
+  const [label, setLabel] = useState(type.label)
+  const [seenLabel, setSeenLabel] = useState(type.label)
+  if (seenLabel !== type.label) {
+    setSeenLabel(type.label) // renommé ailleurs (synchro)
+    if (type.label !== label) setLabel(type.label)
+  }
   const groups = type.groups ?? []
+
+  const editLabel = (text: string) => {
+    setLabel(text)
+    if (text.trim()) onChange({ label: text })
+  }
 
   const addGroup = () => {
     const g = newGroup.trim()
@@ -152,8 +178,11 @@ function TypeEditor({
         />
         <input
           type="text"
-          value={type.label}
-          onChange={(e) => onChange({ label: e.target.value })}
+          maxLength={MAX_LABEL}
+          value={label}
+          onChange={(e) => editLabel(e.target.value)}
+          onBlur={() => setLabel(type.label)}
+          aria-label="Nom du type"
         />
         <button
           type="button"
@@ -214,6 +243,7 @@ function TypeEditor({
             <input
               type="text"
               placeholder="Ex. Bras, Épaules, Tractions…"
+              maxLength={MAX_LABEL}
               value={newGroup}
               onChange={(e) => setNewGroup(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addGroup()}

@@ -60,9 +60,10 @@ export function LinkSheet() {
           type="button"
           className="primary wide"
           disabled={busy}
-          onClick={() => {
+          onClick={async () => {
             setBusy(true)
-            void confirmLink()
+            await confirmLink() // en cas d'échec, la fenêtre reste ouverte : on peut réessayer
+            setBusy(false)
           }}
         >
           {busy ? 'Synchronisation…' : 'Associer et synchroniser'}

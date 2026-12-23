@@ -32,7 +32,7 @@ export const SPORTS: SessionType[] = [
 ]
 
 /** Mode « une case par muscle » : chaque groupe devient un type, avec ses exercices. */
-export const MUSCLE_TYPES: SessionType[] = [
+const MUSCLE_TYPES: SessionType[] = [
   { id: 'dos', label: 'Dos', color: '#2563eb', kind: 'strength', groups: ['Tractions', 'Rowing', 'Tirage vertical', 'Soulevé de terre'] },
   { id: 'pecs', label: 'Pecs', color: '#7c3aed', kind: 'strength', groups: ['Développé couché', 'Pompes', 'Écarté'] },
   { id: 'epaules', label: 'Épaules', color: '#db2777', kind: 'strength', groups: ['Développé militaire', 'Élévations latérales', 'Oiseau'] },

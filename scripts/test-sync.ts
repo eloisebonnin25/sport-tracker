@@ -3,7 +3,7 @@
  * Le faux serveur reproduit la règle du schéma SQL : une modification plus
  * ancienne que celle déjà enregistrée est ignorée.
  *
- * Lancer : npm run test:sync
+ * Lancer : npm test (lancé aussi avant chaque mise en ligne, voir .github/workflows/deploy.yml)
  */
 import assert from 'node:assert/strict'
 import {
@@ -201,6 +201,23 @@ await test('appareil neuf avec d’autres types de départ : prend ceux du compt
     [...s.types.values()].filter((t) => !t.deleted_at).map((t) => t.id).sort(),
     before,
   )
+})
+
+await test('types : un nom vide ou trop long est corrigé avant l’envoi (sinon refus du serveur)', async () => {
+  const s = new Server()
+  const a = new Device('A', s)
+  a.entries.set('2026-11-01', withDate('2026-11-01', day(60)))
+  await a.link('u1')
+  a.editTypes(
+    [
+      { id: 'vide', label: '   ', color: '#111111', kind: 'simple' },
+      { id: 'long', label: 'x'.repeat(80), color: '#222222', kind: 'simple' },
+    ],
+    at(5),
+  )
+  await a.sync()
+  assert.equal(s.types.get('vide')?.label, 'Sans nom')
+  assert.equal(s.types.get('long')?.label.length, 60)
 })
 
 await test('une modification passe d’un appareil à l’autre', async () => {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { fmtNum, formatPace, hasDistance, speedKmh } from '../sessions'
+import { fmtNum, formatPace, hasDistance, parseNum, speedKmh } from '../sessions'
 import { useStore } from '../store'
-import type { SessionData, SessionType } from '../types'
+import { MAX_NOTE, MAX_WEIGHT, type SessionData, type SessionType } from '../types'
 import { NumberField } from './NumberField'
 
 /** Détails facultatifs d'une séance cochée, selon son modèle. */
@@ -88,15 +88,26 @@ export function EntryForm({ date }: { date: string }) {
   const { types, getEntry, toggleSession, updateEntry } = useStore()
   const entry = getEntry(date)
   const [weightText, setWeightText] = useState(
-    entry.weight !== undefined ? String(entry.weight).replace('.', ',') : '',
+    entry.weight !== undefined ? fmtNum(entry.weight) : '',
   )
   const [noteText, setNoteText] = useState(entry.note ?? '')
 
+  // Valeur changée ailleurs (autre appareil, synchro) : on met le champ à jour,
+  // sinon la prochaine frappe réécrirait l'ancienne version.
+  const [seen, setSeen] = useState({ weight: entry.weight, note: entry.note })
+  if (seen.weight !== entry.weight || seen.note !== entry.note) {
+    setSeen({ weight: entry.weight, note: entry.note })
+    if (entry.weight !== parseNum(weightText))
+      setWeightText(entry.weight !== undefined ? fmtNum(entry.weight) : '')
+    if ((entry.note ?? '') !== noteText.trim() && entry.note !== noteText)
+      setNoteText(entry.note ?? '')
+  }
+
   const onWeight = (text: string) => {
     setWeightText(text)
-    const value = parseFloat(text.replace(',', '.'))
+    const value = parseNum(text)
     if (text.trim() === '') updateEntry(date, { weight: undefined })
-    else if (!Number.isNaN(value) && value > 0 && value < 500)
+    else if (value !== undefined && value > 0 && value < MAX_WEIGHT)
       updateEntry(date, { weight: value })
   }
 
@@ -147,6 +158,7 @@ export function EntryForm({ date }: { date: string }) {
         <span>Note du jour</span>
         <textarea
           rows={2}
+          maxLength={MAX_NOTE}
           placeholder="Commente ta journée : forme, ressenti, repos…"
           value={noteText}
           onChange={(e) => onNote(e.target.value)}
