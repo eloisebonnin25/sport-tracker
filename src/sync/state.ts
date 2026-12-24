@@ -60,10 +60,18 @@ export function markEntries(changes: { date: string; op: 'put' | 'delete' }[]) {
 export const markEntry = (date: string, op: 'put' | 'delete') =>
   markEntries([{ date, op }])
 
-/** La liste des types vient de changer sur cet appareil. */
+/** La liste des séances vient de changer sur cet appareil. */
 export function markTypes() {
   if (!isLinked()) return
   state.typesPendingAt = stamp()
+  persist()
+  changeListeners.forEach((fn) => fn())
+}
+
+/** La bibliothèque d'exercices vient de changer sur cet appareil. */
+export function markExercises() {
+  if (!isLinked()) return
+  state.exercisesPendingAt = stamp()
   persist()
   changeListeners.forEach((fn) => fn())
 }

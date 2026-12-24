@@ -17,12 +17,15 @@ import type {
   EntryUpsert,
   RemoteApi,
   RemoteEntry,
+  RemoteExercise,
   RemoteType,
   SyncContext,
   SyncState,
+  ExerciseUpsert,
   TypeUpsert,
 } from '../src/sync/types.ts'
-import { DEFAULT_TYPES, type Entry, type SessionType } from '../src/types.ts'
+import { DEFAULT_START } from '../src/onboarding.ts'
+import type { Entry, Exercise, SessionType } from '../src/types.ts'
 
 const T0 = Date.UTC(2026, 11, 1, 10, 0, 0)
 const at = (minutes: number) => T0 + minutes * 60_000
@@ -31,6 +34,7 @@ class Server {
   tick = 0
   entries = new Map<string, RemoteEntry>()
   types = new Map<string, RemoteType>()
+  exercises = new Map<string, RemoteExercise>()
   stamp() {
     this.tick++
     return new Date(1_800_000_000_000 + this.tick * 1000).toISOString()
@@ -60,15 +64,33 @@ class Server {
           this.types.set(r.id, structuredClone({ ...r, updated_at }))
         }
       },
-      deleteTypes: async (ids, editedAt) => {
+      deleteTypes: async (ids, editedAt) => this.softDelete(this.types, ids, editedAt),
+      fetchExercises: async () => structuredClone([...this.exercises.values()]),
+      upsertExercises: async (rows: ExerciseUpsert[]) => {
         const updated_at = this.stamp()
-        for (const id of ids) {
-          const old = this.types.get(id)
-          if (!old || Date.parse(editedAt) < Date.parse(old.edited_at)) continue
-          this.types.set(id, { ...old, deleted_at: editedAt, edited_at: editedAt, updated_at })
+        for (const r of rows) {
+          const old = this.exercises.get(r.id)
+          if (old && Date.parse(r.edited_at) < Date.parse(old.edited_at)) continue
+          this.exercises.set(r.id, structuredClone({ ...r, updated_at }))
         }
       },
+      deleteExercises: async (ids, editedAt) => this.softDelete(this.exercises, ids, editedAt),
     }
+  }
+  softDelete<R extends { edited_at: string; deleted_at: string | null; updated_at: string }>(
+    map: Map<string, R>,
+    ids: string[],
+    editedAt: string,
+  ) {
+    const updated_at = this.stamp()
+    for (const id of ids) {
+      const old = map.get(id)
+      if (!old || Date.parse(editedAt) < Date.parse(old.edited_at)) continue
+      map.set(id, { ...old, deleted_at: editedAt, edited_at: editedAt, updated_at })
+    }
+  }
+  activeIds(map: Map<string, { deleted_at: string | null }>) {
+    return [...map].filter(([, r]) => !r.deleted_at).map(([id]) => id)
   }
   activeDays() {
     return [...this.entries.values()].filter((r) => !r.deleted_at).map((r) => entryFromRow(r))
@@ -77,7 +99,8 @@ class Server {
 
 class Device {
   entries = new Map<string, Entry>()
-  types: SessionType[] = structuredClone(DEFAULT_TYPES)
+  types: SessionType[] = structuredClone(DEFAULT_START.types)
+  exercises: Exercise[] = structuredClone(DEFAULT_START.exercises)
   state: SyncState = { pending: {} }
   clock = T0
   name: string
@@ -96,11 +119,16 @@ class Device {
         update: (fn) => fn(this.state),
       },
       local: {
-        read: () => ({ entries: [...this.entries.values()], types: this.types }),
+        read: () => ({
+          entries: [...this.entries.values()],
+          types: this.types,
+          exercises: this.exercises,
+        }),
         apply: (p) => {
           for (const e of p.upserts) this.entries.set(e.date, structuredClone(e))
           for (const d of p.deletes) this.entries.delete(d)
           if (p.types) this.types = structuredClone(p.types)
+          if (p.exercises) this.exercises = structuredClone(p.exercises)
         },
       },
     }
@@ -115,6 +143,10 @@ class Device {
   editTypes(types: SessionType[], when: number) {
     this.types = structuredClone(types)
     if (this.state.userId) this.state.typesPendingAt = when
+  }
+  editExercises(exercises: Exercise[], when: number) {
+    this.exercises = structuredClone(exercises)
+    if (this.state.userId) this.state.exercisesPendingAt = when
   }
   async link(userId: string, confirm = true) {
     const plan = await prepareLink(this.ctx())
@@ -131,11 +163,18 @@ class Device {
 
 const day = (w: number, extra: Partial<Entry> = {}): Entry => ({
   date: '',
-  sessions: { run: { distanceKm: w } },
+  sessions: { run: { exercises: { 'n-footing': { distanceKm: w } } } },
   weight: w,
   ...extra,
 })
 const withDate = (date: string, e: Entry): Entry => ({ ...e, date })
+const NAGE: SessionType = {
+  id: 'nage',
+  label: 'Natation',
+  color: '#0ea5e9',
+  kind: 'exercises',
+  exerciseIds: ['n-crawl'],
+}
 
 let passed = 0
 async function test(name: string, fn: () => Promise<void>) {
@@ -154,11 +193,12 @@ await test('premier appareil : tout part au compte (compte vide, sans confirmati
   const a = new Device('A', s)
   a.entries.set('2026-11-01', withDate('2026-11-01', day(60)))
   a.entries.set('2026-11-02', withDate('2026-11-02', day(61)))
-  a.types = [...a.types, { id: 'nage', label: 'Natation', color: '#0ea5e9', kind: 'endurance' }]
+  a.types = [...a.types, NAGE]
   const plan = await a.link('u1')
   assert.equal(plan.needsConfirm, false)
   assert.equal(s.activeDays().length, 2)
-  assert.equal([...s.types.values()].filter((t) => !t.deleted_at).length, 6)
+  assert.equal(s.activeIds(s.types).length, a.types.length)
+  assert.equal(s.activeIds(s.exercises).length, a.exercises.length)
   assert.equal(pendingCount(a.state), 0)
   assert.equal(a.state.userId, 'u1')
 })
@@ -167,7 +207,7 @@ await test('second appareil vierge : récupère tout, sans rien envoyer', async 
   const s = new Server()
   const a = new Device('A', s)
   a.entries.set('2026-11-01', withDate('2026-11-01', day(60)))
-  a.types = [...a.types, { id: 'nage', label: 'Natation', color: '#0ea5e9', kind: 'endurance' }]
+  a.types = [...a.types, NAGE]
   await a.link('u1')
 
   const b = new Device('B', s)
@@ -190,7 +230,7 @@ await test('appareil neuf avec d’autres types de départ : prend ceux du compt
   const b = new Device('B', s)
   b.types = [
     { id: 'danse', label: 'Danse', color: '#8b5cf6', kind: 'simple' },
-    { id: 'natation', label: 'Natation', color: '#0ea5e9', kind: 'endurance' },
+    { id: 'natation', label: 'Natation', color: '#0ea5e9', kind: 'exercises', exerciseIds: ['n-crawl'] },
   ]
   await b.link('u1')
   assert.deepEqual(
@@ -340,15 +380,15 @@ await test('types : ajout, renommage et suppression circulent entre appareils', 
   a.editTypes(
     [
       ...a.types.filter((t) => t.id !== 'yoga'),
-      { id: 'nage', label: 'Natation', color: '#0ea5e9', kind: 'endurance' },
-    ].map((t) => (t.id === 'salle' ? { ...t, label: 'Salle de sport' } : t)),
+      NAGE,
+    ].map((t) => (t.id === 'dos' ? { ...t, label: 'Salle - Dos' } : t)),
     at(5),
   )
   await a.sync()
   await b.sync()
   assert.ok(b.types.some((t) => t.id === 'nage'))
   assert.ok(!b.types.some((t) => t.id === 'yoga'))
-  assert.equal(b.types.find((t) => t.id === 'salle')?.label, 'Salle de sport')
+  assert.equal(b.types.find((t) => t.id === 'dos')?.label, 'Salle - Dos')
   assert.deepEqual(
     b.types.map((t) => t.id),
     a.types.map((t) => t.id),
@@ -362,7 +402,7 @@ await test('types : un type ajouté ailleurs n’est pas supprimé par un appare
   await a.link('u1')
   await b.link('u1')
 
-  b.editTypes([...b.types, { id: 'nage', label: 'Natation', color: '#0ea5e9', kind: 'endurance' }], at(5))
+  b.editTypes([...b.types, NAGE], at(5))
   await b.sync()
   // A modifie un autre type sans avoir encore reçu « nage »
   a.editTypes(a.types.map((t) => (t.id === 'yoga' ? { ...t, label: 'Yoga doux' } : t)), at(10))
@@ -372,6 +412,66 @@ await test('types : un type ajouté ailleurs n’est pas supprimé par un appare
     assert.ok(d.types.some((t) => t.id === 'nage'), `${d.name} garde « nage »`)
     assert.equal(d.types.find((t) => t.id === 'yoga')?.label, 'Yoga doux')
   }
+})
+
+await test('exercices : ajout, renommage et suppression circulent entre appareils', async () => {
+  const s = new Server()
+  const a = new Device('A', s)
+  const b = new Device('B', s)
+  await a.link('u1')
+  await b.link('u1')
+
+  a.editExercises(
+    [
+      ...a.exercises.filter((x) => x.id !== 'n-dips'),
+      { id: 'x-gainage', name: 'Gainage', kind: 'endurance' },
+    ].map((x) => (x.id === 'n-squat' ? { ...x, name: 'Squat barre' } : x)),
+    at(5),
+  )
+  await a.sync()
+  await b.sync()
+  assert.deepEqual(b.exercises, a.exercises)
+  assert.ok(!s.activeIds(s.exercises).includes('n-dips'))
+  assert.equal(s.exercises.get('x-gainage')?.kind, 'endurance')
+})
+
+await test('exercices : un exercice créé ailleurs n’est pas supprimé par un appareil qui ne l’a jamais vu', async () => {
+  const s = new Server()
+  const a = new Device('A', s)
+  const b = new Device('B', s)
+  await a.link('u1')
+  await b.link('u1')
+
+  b.editExercises([...b.exercises, { id: 'x-burpees', name: 'Burpees', kind: 'strength' }], at(5))
+  await b.sync()
+  a.editExercises(a.exercises.map((x) => (x.id === 'n-crunch' ? { ...x, name: 'Crunchs' } : x)), at(10))
+  await a.sync()
+  await b.sync()
+  for (const d of [a, b]) {
+    assert.ok(d.exercises.some((x) => x.id === 'x-burpees'), `${d.name} garde « Burpees »`)
+    assert.equal(d.exercises.find((x) => x.id === 'n-crunch')?.name, 'Crunchs')
+  }
+})
+
+await test('ancien format reçu du compte (appareil pas encore à jour) : converti à la lecture', async () => {
+  const s = new Server()
+  const a = new Device('A', s)
+  await a.link('u1')
+  s.types.set('run', { ...s.types.get('run')!, kind: 'endurance', exercise_ids: null })
+  s.entries.set('2026-11-07', {
+    date: '2026-11-07',
+    sessions: { run: { distanceKm: 10, durationMin: 50 } },
+    weight: null,
+    note: null,
+    updated_at: s.stamp(),
+    edited_at: new Date(at(1)).toISOString(),
+    deleted_at: null,
+  })
+  await a.sync()
+  assert.deepEqual(a.types.find((t) => t.id === 'run')?.exerciseIds, ['t-run'])
+  assert.deepEqual(a.day('2026-11-07')?.sessions.run, {
+    exercises: { 't-run': { distanceKm: 10, durationMin: 50 } },
+  })
 })
 
 await test('modification pendant que le réseau coupe : rien n’est perdu, repris ensuite', async () => {

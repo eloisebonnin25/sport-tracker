@@ -1,4 +1,5 @@
-import type { SessionType } from './types'
+import { nameId } from './model'
+import type { Exercise, ExerciseKind, SessionType } from './types'
 
 /** Sports proposés à la première ouverture. */
 export type SportId =
@@ -11,40 +12,64 @@ export type SportId =
   | 'danse'
   | 'autre'
 
-/** Salle : une case « Salle de sport » + muscles, ou une case par muscle + exercices. */
-export type GymMode = 'session' | 'muscles'
-
-export const SPORTS: SessionType[] = [
-  {
-    id: 'salle',
-    label: 'Salle de sport',
-    color: '#3b82f6',
-    kind: 'strength',
-    groups: ['Dos', 'Pecs', 'Épaules', 'Bras', 'Abdos', 'Fesses', 'Jambes'],
-  },
-  { id: 'run', label: 'Running', color: '#06b6d4', kind: 'endurance' },
-  { id: 'velo', label: 'Vélo', color: '#f59e0b', kind: 'endurance' },
-  { id: 'natation', label: 'Natation', color: '#0ea5e9', kind: 'endurance' },
-  { id: 'yoga', label: 'Yoga', color: '#84cc16', kind: 'simple' },
-  { id: 'fitness', label: 'Fitness', color: '#ec4899', kind: 'simple' },
-  { id: 'danse', label: 'Danse', color: '#8b5cf6', kind: 'simple' },
-  { id: 'autre', label: 'Autre', color: '#64748b', kind: 'simple' },
+export const SPORTS: { id: SportId; label: string; color: string }[] = [
+  { id: 'salle', label: 'Salle de sport', color: '#3b82f6' },
+  { id: 'run', label: 'Running', color: '#06b6d4' },
+  { id: 'velo', label: 'Vélo', color: '#f59e0b' },
+  { id: 'natation', label: 'Natation', color: '#0ea5e9' },
+  { id: 'yoga', label: 'Yoga', color: '#84cc16' },
+  { id: 'fitness', label: 'Fitness', color: '#ec4899' },
+  { id: 'danse', label: 'Danse', color: '#8b5cf6' },
+  { id: 'autre', label: 'Autre', color: '#64748b' },
 ]
 
-/** Mode « une case par muscle » : chaque groupe devient un type, avec ses exercices. */
-const MUSCLE_TYPES: SessionType[] = [
-  { id: 'dos', label: 'Dos', color: '#2563eb', kind: 'strength', groups: ['Tractions', 'Rowing', 'Tirage vertical', 'Soulevé de terre'] },
-  { id: 'pecs', label: 'Pecs', color: '#7c3aed', kind: 'strength', groups: ['Développé couché', 'Pompes', 'Écarté'] },
-  { id: 'epaules', label: 'Épaules', color: '#db2777', kind: 'strength', groups: ['Développé militaire', 'Élévations latérales', 'Oiseau'] },
-  { id: 'bras', label: 'Bras', color: '#ea580c', kind: 'strength', groups: ['Curl biceps', 'Extensions triceps', 'Dips'] },
-  { id: 'abdos', label: 'Abdos', color: '#16a34a', kind: 'strength', groups: ['Crunch', 'Gainage', 'Relevés de jambes'] },
-  { id: 'fesses', label: 'Fesses', color: '#e11d48', kind: 'strength', groups: ['Hip thrust', 'Fentes', 'Abduction'] },
-  { id: 'jambes', label: 'Jambes', color: '#0d9488', kind: 'strength', groups: ['Squat', 'Presse', 'Leg curl', 'Mollets'] },
-]
+/** Séance de départ : [id, nom, couleur, exercices (nom, type)]. */
+type Preset = [string, string, string, [string, ExerciseKind][]]
 
-/** Types de séance de départ, dans l'ordre de la liste des sports. */
-export function buildTypes(selected: SportId[], gymMode: GymMode): SessionType[] {
-  return SPORTS.filter((s) => selected.includes(s.id as SportId)).flatMap((s) =>
-    s.id === 'salle' && gymMode === 'muscles' ? MUSCLE_TYPES : [s],
-  )
+const S = 'strength'
+const E = 'endurance'
+
+const PRESETS: Record<SportId, Preset[]> = {
+  // La salle : une séance par groupe musculaire, avec ses exercices.
+  salle: [
+    ['dos', 'Dos', '#2563eb', [['Tractions', S], ['Rowing', S], ['Tirage vertical', S], ['Soulevé de terre', S]]],
+    ['pecs', 'Pecs', '#7c3aed', [['Développé couché', S], ['Pompes', S], ['Écarté', S]]],
+    ['epaules', 'Épaules', '#db2777', [['Développé militaire', S], ['Élévations latérales', S], ['Oiseau', S]]],
+    ['bras', 'Bras', '#ea580c', [['Curl biceps', S], ['Extensions triceps', S], ['Dips', S]]],
+    ['abdos', 'Abdos', '#16a34a', [['Crunch', S], ['Relevés de jambes', S], ['Russian twist', S]]],
+    ['fesses', 'Fesses', '#e11d48', [['Hip thrust', S], ['Fentes', S], ['Abduction', S]]],
+    ['jambes', 'Jambes', '#0d9488', [['Squat', S], ['Presse', S], ['Leg curl', S], ['Mollets', S]]],
+  ],
+  run: [['run', 'Running', '#06b6d4', [['Footing', E], ['Fractionné', E]]]],
+  velo: [['velo', 'Vélo', '#f59e0b', [['Sortie vélo', E]]]],
+  natation: [['natation', 'Natation', '#0ea5e9', [['Crawl', E], ['Brasse', E]]]],
+  yoga: [['yoga', 'Yoga', '#84cc16', []]],
+  fitness: [['fitness', 'Fitness', '#ec4899', []]],
+  danse: [['danse', 'Danse', '#8b5cf6', []]],
+  autre: [['autre', 'Autre', '#64748b', []]],
 }
+
+/** Séances et exercices de départ, dans l'ordre de la liste des sports. */
+export function buildStart(selected: SportId[]): { types: SessionType[]; exercises: Exercise[] } {
+  const types: SessionType[] = []
+  const exercises = new Map<string, Exercise>()
+  for (const s of SPORTS) {
+    if (!selected.includes(s.id)) continue
+    for (const [id, label, color, list] of PRESETS[s.id]) {
+      const ids = list.map(([name, kind]) => {
+        const ex = { id: nameId(name), name, kind }
+        if (!exercises.has(ex.id)) exercises.set(ex.id, ex)
+        return ex.id
+      })
+      types.push(
+        ids.length
+          ? { id, label, color, kind: 'exercises', exerciseIds: ids }
+          : { id, label, color, kind: 'simple' },
+      )
+    }
+  }
+  return { types, exercises: [...exercises.values()] }
+}
+
+/** Avant l'accueil, ou après effacement de l'appareil. */
+export const DEFAULT_START = buildStart(['salle', 'run', 'velo', 'yoga'])

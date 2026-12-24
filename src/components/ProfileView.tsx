@@ -5,7 +5,7 @@ import { SettingsSections } from './SettingsSections'
 import { Sheet } from './Sheet'
 
 const SOON = [
-  { icon: '🏃', title: 'Records d’endurance', text: 'Plus longue sortie, meilleure allure' },
+  { icon: '📈', title: 'Progression', text: 'Courbe et historique de chaque exercice' },
   { icon: '🎯', title: 'Objectifs', text: 'Séances par semaine, poids cible' },
   { icon: '📋', title: 'Séances types', text: 'Programmes pré-enregistrés' },
   { icon: '👥', title: 'Amis', text: 'Comparer et s’encourager' },
@@ -298,7 +298,7 @@ function SignOutSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Page « Profil » : compte, synchronisation, types de séance, données, idées à venir. */
+/** Page « Profil » : compte, synchronisation, séances, exercices, données, idées à venir. */
 export function ProfileView() {
   const cloud = useCloud()
   const [signingOut, setSigningOut] = useState(false)

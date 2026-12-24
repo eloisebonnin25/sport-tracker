@@ -1,4 +1,12 @@
-import type { Entry, SessionData, SessionKind, SessionType } from '../types'
+import type {
+  Entry,
+  Exercise,
+  ExerciseKind,
+  RawSessionData,
+  SessionData,
+  SessionKind,
+  SessionType,
+} from '../types'
 
 /**
  * Synchronisation : l'appareil reste la référence pour l'affichage (IndexedDB) ;
@@ -19,10 +27,13 @@ export interface SyncState {
   entriesCursor?: string
   /** Jours modifiés localement, à envoyer. */
   pending: Record<string, PendingEntry>
-  /** Défini = la liste des types a changé localement (valeur : heure de la modification). */
+  /** Défini = la liste des séances a changé localement (valeur : heure de la modification). */
   typesPendingAt?: number
-  /** Identifiants de types connus du serveur à la dernière synchro. */
+  /** Identifiants de séances connus du serveur à la dernière synchro. */
   typeIds?: string[]
+  /** Idem pour la bibliothèque d'exercices. */
+  exercisesPendingAt?: number
+  exerciseIds?: string[]
 }
 
 export const emptySyncState = (): SyncState => ({ pending: {} })
@@ -31,7 +42,8 @@ export const emptySyncState = (): SyncState => ({ pending: {} })
 
 export interface RemoteEntry {
   date: string
-  sessions: Record<string, SessionData>
+  /** Peut encore être à l'ancien format (converti à la lecture). */
+  sessions: Record<string, RawSessionData>
   weight: number | null
   note: string | null
   updated_at: string
@@ -43,8 +55,20 @@ export interface RemoteType {
   id: string
   label: string
   color: string
-  kind: SessionKind
+  /** Peut encore être un ancien modèle (endurance, strength…), converti à la lecture. */
+  kind: string
   groups: string[]
+  exercise_ids: string[] | null
+  position: number
+  updated_at: string
+  edited_at: string
+  deleted_at: string | null
+}
+
+export interface RemoteExercise {
+  id: string
+  name: string
+  kind: ExerciseKind
   position: number
   updated_at: string
   edited_at: string
@@ -66,6 +90,16 @@ export interface TypeUpsert {
   color: string
   kind: SessionKind
   groups: string[]
+  exercise_ids: string[]
+  position: number
+  edited_at: string
+  deleted_at: null
+}
+
+export interface ExerciseUpsert {
+  id: string
+  name: string
+  kind: ExerciseKind
   position: number
   edited_at: string
   deleted_at: null
@@ -75,11 +109,15 @@ export interface TypeUpsert {
 export interface RemoteApi {
   /** Jours modifiés depuis `since` (inclus), y compris les suppressions. */
   fetchEntries(since?: string): Promise<RemoteEntry[]>
-  /** Tous les types (y compris supprimés) : il y en a peu. */
+  /** Toutes les séances (y compris supprimées) : il y en a peu. */
   fetchTypes(): Promise<RemoteType[]>
+  /** Tous les exercices (y compris supprimés). */
+  fetchExercises(): Promise<RemoteExercise[]>
   upsertEntries(rows: EntryUpsert[]): Promise<void>
   upsertTypes(rows: TypeUpsert[]): Promise<void>
   deleteTypes(ids: string[], editedAt: string): Promise<void>
+  upsertExercises(rows: ExerciseUpsert[]): Promise<void>
+  deleteExercises(ids: string[], editedAt: string): Promise<void>
 }
 
 /** Changement venu du serveur, à appliquer à l'appareil. */
@@ -87,11 +125,18 @@ export interface RemotePatch {
   upserts: Entry[]
   deletes: string[]
   types?: SessionType[]
+  exercises?: Exercise[]
+}
+
+export interface LocalData {
+  entries: Entry[]
+  types: SessionType[]
+  exercises: Exercise[]
 }
 
 /** Accès aux données locales. */
 export interface LocalPort {
-  read(): { entries: Entry[]; types: SessionType[] }
+  read(): LocalData
   apply(patch: RemotePatch): Promise<void> | void
 }
 
@@ -111,6 +156,7 @@ export interface SyncContext {
 export interface LinkPlan {
   remoteEntries: RemoteEntry[]
   remoteTypes: RemoteType[]
+  remoteExercises: RemoteExercise[]
   /** Jours présents ici et pas dans le compte : seront envoyés. */
   localOnly: string[]
   /** Jours présents des deux côtés : la version du compte est conservée. */

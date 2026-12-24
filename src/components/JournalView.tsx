@@ -196,7 +196,8 @@ function DaysView({
   onShown: (month: number) => void
   onPick: (key: string) => void
 }) {
-  const { entries, types } = useStore()
+  const { entries, types, exercises } = useStore()
+  const byId = useMemo(() => new Map(exercises.map((x) => [x.id, x])), [exercises])
   const [range, setRange] = useState(() => ({
     from: jump.month - BUFFER,
     to: jump.month + BUFFER,
@@ -351,7 +352,7 @@ function DaysView({
                           {types
                             .filter((t) => e && t.id in e.sessions)
                             .map((t) => {
-                              const details = summarize(t, e!.sessions[t.id])
+                              const details = summarize(t, e!.sessions[t.id], byId)
                               return (
                                 <span key={t.id} className="tag" style={{ background: t.color }}>
                                   {[t.label, ...details].join(' · ')}

@@ -9,44 +9,45 @@ import {
   type ReactNode,
 } from 'react'
 import * as db from './db'
+import { DEFAULT_START } from './onboarding'
 import {
   loadSyncState,
   markEntries,
   markEntry,
+  markExercises,
   markTypes,
   resetSyncState,
 } from './sync/state'
-import type { RemotePatch } from './sync/types'
-import {
-  DEFAULT_TYPES,
-  type BackupFile,
-  type Entry,
-  type SessionData,
-  type SessionType,
-} from './types'
+import type { LocalData, RemotePatch } from './sync/types'
+import type { BackupFile, Entry, Exercise, ExerciseData, SessionType } from './types'
 
 interface Store {
   ready: boolean
   entries: Record<string, Entry>
   types: SessionType[]
+  exercises: Exercise[]
   getEntry: (date: string) => Entry
   updateEntry: (date: string, patch: Partial<Pick<Entry, 'weight' | 'note'>>) => void
   /** Coche / décoche une séance pour ce jour. */
   toggleSession: (date: string, typeId: string) => void
-  updateSession: (date: string, typeId: string, patch: Partial<SessionData>) => void
+  /** Coche / décoche un exercice dans une séance (la séance est cochée au besoin). */
+  toggleExercise: (date: string, typeId: string, exerciseId: string) => void
+  /** Remplace la perf notée pour un exercice coché. */
+  setExerciseData: (date: string, typeId: string, exerciseId: string, data: ExerciseData) => void
   setTypes: (types: SessionType[]) => void
+  setExercises: (exercises: Exercise[]) => void
   exportBackup: () => BackupFile
   importBackup: (backup: BackupFile) => Promise<void>
   /** Pour la synchro : lecture synchrone des données locales. */
-  readLocal: () => { entries: Entry[]; types: SessionType[] }
+  readLocal: () => LocalData
   /** Pour la synchro : applique des changements venus du compte (sans les renvoyer). */
   applyRemote: (patch: RemotePatch) => Promise<void>
-  /** Efface les données de cet appareil et remet les types par défaut. */
+  /** Efface les données de cet appareil et remet les séances de départ. */
   resetLocal: () => Promise<void>
   /** Faux tant que l'accueil (choix des sports) n'a pas été fait sur cet appareil. */
   onboarded: boolean
-  /** Termine l'accueil ; avec `types`, remplace les types de départ. */
-  finishOnboarding: (types?: SessionType[]) => void
+  /** Termine l'accueil ; avec `start`, remplace les séances et exercices de départ. */
+  finishOnboarding: (start?: { types: SessionType[]; exercises: Exercise[] }) => void
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -59,20 +60,26 @@ const blank = (date: string): Entry => ({ date, sessions: {} })
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [entries, setEntries] = useState<Record<string, Entry>>({})
-  const [types, setTypesState] = useState<SessionType[]>(DEFAULT_TYPES)
-  // Référence synchrone : évite les écritures perdues si deux modifs s'enchaînent.
+  const [types, setTypesState] = useState<SessionType[]>(DEFAULT_START.types)
+  const [exercises, setExercisesState] = useState<Exercise[]>(DEFAULT_START.exercises)
+  // Références synchrones : évitent les écritures perdues si deux modifs s'enchaînent.
   const entriesRef = useRef(entries)
-  const typesRef = useRef<SessionType[]>(DEFAULT_TYPES)
+  const typesRef = useRef<SessionType[]>(DEFAULT_START.types)
+  const exercisesRef = useRef<Exercise[]>(DEFAULT_START.exercises)
   const [onboarded, setOnboarded] = useState(true)
 
   useEffect(() => {
     Promise.all([db.loadAll(), loadSyncState(), db.loadOnboarded()]).then(
-      ([{ entries: list, types: loaded }, , done]) => {
+      ([{ entries: list, types: loadedTypes, exercises: loadedExercises, migrated }, , done]) => {
         const map = Object.fromEntries(list.map((e) => [e.date, e]))
         entriesRef.current = map
-        typesRef.current = loaded
+        typesRef.current = loadedTypes
+        exercisesRef.current = loadedExercises
         setEntries(map)
-        setTypesState(loaded)
+        setTypesState(loadedTypes)
+        setExercisesState(loadedExercises)
+        // Bibliothèque créée à partir des anciennes données : à envoyer au compte.
+        if (migrated) markExercises()
         // Appareil déjà utilisé (versions précédentes) : pas d'accueil.
         setOnboarded(done || list.length > 0)
         setReady(true)
@@ -122,13 +129,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [commit],
   )
 
-  const updateSession = useCallback<Store['updateSession']>(
-    (date, typeId, patch) => {
+  /** Modifie les exercices notés d'une séance de ce jour. */
+  const editExercises = useCallback(
+    (
+      date: string,
+      typeId: string,
+      fn: (list: Record<string, ExerciseData>) => Record<string, ExerciseData>,
+    ) => {
       const current = entriesRef.current[date] ?? blank(date)
-      const data = { ...(current.sessions[typeId] ?? {}), ...patch }
+      const session = current.sessions[typeId] ?? {}
+      const list = fn({ ...(session.exercises ?? {}) })
+      const data = { ...session }
+      if (Object.keys(list).length) data.exercises = list
+      else delete data.exercises
       commit({ ...current, sessions: { ...current.sessions, [typeId]: data } })
     },
     [commit],
+  )
+
+  const toggleExercise = useCallback<Store['toggleExercise']>(
+    (date, typeId, exerciseId) =>
+      editExercises(date, typeId, (list) => {
+        if (exerciseId in list) delete list[exerciseId]
+        else list[exerciseId] = {}
+        return list
+      }),
+    [editExercises],
+  )
+
+  const setExerciseData = useCallback<Store['setExerciseData']>(
+    (date, typeId, exerciseId, data) =>
+      editExercises(date, typeId, (list) => ({ ...list, [exerciseId]: data })),
+    [editExercises],
   )
 
   const setTypes = useCallback((next: SessionType[]) => {
@@ -138,37 +170,52 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     markTypes()
   }, [])
 
+  const setExercises = useCallback((next: Exercise[]) => {
+    exercisesRef.current = next
+    setExercisesState(next)
+    void db.putExercises(next)
+    markExercises()
+  }, [])
+
   const exportBackup = useCallback(
     (): BackupFile => ({
       app: 'sport-tracker',
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
-      types,
+      types: typesRef.current,
+      exercises: exercisesRef.current,
       entries: Object.values(entriesRef.current).sort((a, b) =>
         a.date.localeCompare(b.date),
       ),
     }),
-    [types],
+    [],
   )
 
   const importBackup = useCallback(async (backup: BackupFile) => {
     const before = Object.keys(entriesRef.current)
-    await db.replaceAll(backup.entries, backup.types)
+    await db.replaceAll(backup.entries, backup.types, backup.exercises)
     const map = Object.fromEntries(backup.entries.map((e) => [e.date, e]))
     entriesRef.current = map
     typesRef.current = backup.types
+    exercisesRef.current = backup.exercises
     setEntries(map)
     setTypesState(backup.types)
+    setExercisesState(backup.exercises)
     // Avec un compte : l'import remplace aussi les données du compte.
     markEntries([
       ...before.filter((d) => !(d in map)).map((date) => ({ date, op: 'delete' as const })),
       ...backup.entries.map((e) => ({ date: e.date, op: 'put' as const })),
     ])
     markTypes()
+    markExercises()
   }, [])
 
   const readLocal = useCallback(
-    () => ({ entries: Object.values(entriesRef.current), types: typesRef.current }),
+    (): LocalData => ({
+      entries: Object.values(entriesRef.current),
+      types: typesRef.current,
+      exercises: exercisesRef.current,
+    }),
     [],
   )
 
@@ -182,25 +229,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       typesRef.current = patch.types
       setTypesState(patch.types)
     }
-    await db.applyPatch(patch.upserts, patch.deletes, patch.types)
+    if (patch.exercises) {
+      exercisesRef.current = patch.exercises
+      setExercisesState(patch.exercises)
+    }
+    await db.applyPatch(patch.upserts, patch.deletes, patch.types, patch.exercises)
   }, [])
 
-  const finishOnboarding = useCallback(
-    (next?: SessionType[]) => {
-      if (next?.length) setTypes(next)
+  const finishOnboarding = useCallback<Store['finishOnboarding']>(
+    (start) => {
+      if (start?.types.length) {
+        setTypes(start.types)
+        setExercises(start.exercises)
+      }
       setOnboarded(true)
       void db.saveOnboarded()
     },
-    [setTypes],
+    [setTypes, setExercises],
   )
 
   const resetLocal = useCallback(async () => {
     entriesRef.current = {}
-    typesRef.current = DEFAULT_TYPES
+    typesRef.current = DEFAULT_START.types
+    exercisesRef.current = DEFAULT_START.exercises
     setEntries({})
-    setTypesState(DEFAULT_TYPES)
+    setTypesState(DEFAULT_START.types)
+    setExercisesState(DEFAULT_START.exercises)
     resetSyncState()
-    await db.replaceAll([], DEFAULT_TYPES)
+    await db.replaceAll([], DEFAULT_START.types, DEFAULT_START.exercises)
   }, [])
 
   const value = useMemo<Store>(
@@ -208,11 +264,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ready,
       entries,
       types,
+      exercises,
       getEntry,
       updateEntry,
       toggleSession,
-      updateSession,
+      toggleExercise,
+      setExerciseData,
       setTypes,
+      setExercises,
       exportBackup,
       importBackup,
       readLocal,
@@ -225,11 +284,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ready,
       entries,
       types,
+      exercises,
       getEntry,
       updateEntry,
       toggleSession,
-      updateSession,
+      toggleExercise,
+      setExerciseData,
       setTypes,
+      setExercises,
       exportBackup,
       importBackup,
       readLocal,

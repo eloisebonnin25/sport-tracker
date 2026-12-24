@@ -12,15 +12,33 @@
 
 -- ---------- Tables ----------
 
--- Types de séance de chaque utilisateur (Salle, Running, Vélo…)
+-- Séances de chaque utilisateur (Dos, Running, Yoga…)
+-- kind : 'simple' ou 'exercises' (avec exercices, listés dans exercise_ids).
+-- 'endurance', 'strength' et groups : ancien modèle, encore lu par l'app.
 create table if not exists public.session_types (
   user_id    uuid        not null default auth.uid()
              references auth.users (id) on delete cascade,
   id         text        not null,
   label      text        not null check (char_length(label) between 1 and 60),
   color      text        not null check (color ~ '^#[0-9a-fA-F]{6}$'),
-  kind       text        not null check (kind in ('simple', 'endurance', 'strength')),
+  kind       text        not null,
   groups     text[]      not null default '{}' check (cardinality(groups) <= 100),
+  exercise_ids text[]    not null default '{}' check (cardinality(exercise_ids) <= 200),
+  position   int         not null default 0,
+  updated_at timestamptz not null default now(),
+  edited_at  timestamptz not null default now(),
+  deleted_at timestamptz,
+  primary key (user_id, id)
+);
+
+-- Bibliothèque d'exercices de chaque utilisateur (un exercice peut servir dans plusieurs séances)
+-- kind : 'strength' (séries × reps × charge) ou 'endurance' (distance & durée).
+create table if not exists public.exercises (
+  user_id    uuid        not null default auth.uid()
+             references auth.users (id) on delete cascade,
+  id         text        not null check (char_length(id) between 1 and 100),
+  name       text        not null check (char_length(name) between 1 and 60),
+  kind       text        not null check (kind in ('strength', 'endurance')),
   position   int         not null default 0,
   updated_at timestamptz not null default now(),
   edited_at  timestamptz not null default now(),
@@ -49,10 +67,21 @@ create index if not exists entries_user_updated_idx
   on public.entries (user_id, updated_at);
 create index if not exists session_types_user_updated_idx
   on public.session_types (user_id, updated_at);
+create index if not exists exercises_user_updated_idx
+  on public.exercises (user_id, updated_at);
 
 -- Mise à jour d'une base créée avant l'ajout de « edited_at » (sans effet sinon)
 alter table public.session_types add column if not exists edited_at timestamptz not null default now();
 alter table public.entries       add column if not exists edited_at timestamptz not null default now();
+
+-- Mise à jour d'une base créée avant les exercices (sans effet sinon)
+alter table public.session_types add column if not exists exercise_ids text[] not null default '{}';
+alter table public.session_types drop constraint if exists session_types_exercise_ids_check;
+alter table public.session_types add constraint session_types_exercise_ids_check
+  check (cardinality(exercise_ids) <= 200);
+alter table public.session_types drop constraint if exists session_types_kind_check;
+alter table public.session_types add constraint session_types_kind_check
+  check (kind in ('simple', 'exercises', 'endurance', 'strength'));
 
 -- ---------- Horodatages maintenus par le serveur ----------
 --
@@ -89,15 +118,21 @@ create trigger session_types_touch
   before insert or update on public.session_types
   for each row execute function public.touch_updated_at();
 
+drop trigger if exists exercises_touch on public.exercises;
+create trigger exercises_touch
+  before insert or update on public.exercises
+  for each row execute function public.touch_updated_at();
+
 -- ---------- Sécurité par ligne (RLS) ----------
 
 alter table public.entries       enable row level security;
 alter table public.session_types enable row level security;
+alter table public.exercises     enable row level security;
 
 -- Droits de base : rien pour « anon », CRUD pour les utilisateurs connectés
-revoke all on public.entries, public.session_types from anon, authenticated;
+revoke all on public.entries, public.session_types, public.exercises from anon, authenticated;
 grant select, insert, update, delete
-  on public.entries, public.session_types to authenticated;
+  on public.entries, public.session_types, public.exercises to authenticated;
 
 drop policy if exists "entries : mes lignes" on public.entries;
 create policy "entries : mes lignes"
@@ -110,6 +145,14 @@ create policy "entries : mes lignes"
 drop policy if exists "types : mes lignes" on public.session_types;
 create policy "types : mes lignes"
   on public.session_types
+  for all
+  to authenticated
+  using      (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+drop policy if exists "exercices : mes lignes" on public.exercises;
+create policy "exercices : mes lignes"
+  on public.exercises
   for all
   to authenticated
   using      (user_id = (select auth.uid()))

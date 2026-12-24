@@ -9,14 +9,37 @@ import {
   YAxis,
 } from 'recharts'
 import { formatShort, fromKey, monthNameShort, useTodayKey } from '../dates'
-import { bestByExercise, exerciseKey, formatLog } from '../records'
-import { fmtNum, formatDuration, hasSession } from '../sessions'
+import { formatLine, recordsByExercise, type ExerciseRecords } from '../records'
+import { EXERCISE_KINDS, fmtNum, formatDuration, formatPace, hasSession } from '../sessions'
 import { useStore } from '../store'
+import type { Exercise, ExerciseKind } from '../types'
 import { PageHeader } from './PageHeader'
+
+/** Lignes de records d'un exercice : [libellé, valeur, date]. */
+function recordRows(x: Exercise, r: ExerciseRecords): [string, string, string][] {
+  const rows: [string, string, string][] = []
+  if (x.kind === 'strength') {
+    const { load, reps } = r
+    if (load) rows.push([load.value.kg !== undefined ? 'Charge max' : 'Reps max', formatLine(load.value), load.date])
+    // Reps max à part seulement si ce n'est pas déjà la même série.
+    if (load?.value.kg !== undefined && reps && (reps.value.reps ?? 0) > (load.value.reps ?? 0))
+      rows.push(['Reps max', formatLine(reps.value), reps.date])
+  } else {
+    if (r.distance) rows.push(['Distance max', `${fmtNum(r.distance.value)} km`, r.distance.date])
+    if (r.duration) rows.push(['Durée max', formatDuration(r.duration.value), r.duration.date])
+    if (r.speed)
+      rows.push([
+        'Vitesse max',
+        `${fmtNum(r.speed.value)} km/h · ${formatPace(r.speed.value)}`,
+        r.speed.date,
+      ])
+  }
+  return rows
+}
 
 export function StatsView() {
   const today = useTodayKey()
-  const { entries, types } = useStore()
+  const { entries, types, exercises } = useStore()
   const currentYear = fromKey(today).getFullYear()
 
   const years = useMemo(() => {
@@ -52,51 +75,62 @@ export function StatsView() {
   })
   const grand = perType.reduce((a, t) => a + t.total, 0)
 
-  // Records de tous les temps (pas seulement l'année choisie), par ordre alphabétique.
-  const records = useMemo(
-    () =>
-      [...bestByExercise(Object.values(entries)).values()].sort((a, b) =>
-        a.log.name.trim().localeCompare(b.log.name.trim(), 'fr', { sensitivity: 'base' }),
-      ),
-    [entries],
-  )
+  // Records de tous les temps (pas seulement l'année choisie), par type puis par nom.
+  const records = useMemo(() => recordsByExercise(Object.values(entries)), [entries])
+  const perfGroups = (Object.keys(EXERCISE_KINDS) as ExerciseKind[])
+    .map((kind) => ({
+      kind,
+      list: exercises
+        .filter((x) => x.kind === kind && records.has(x.id))
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })),
+    }))
+    .filter((g) => g.list.length > 0)
   const sessionDays = yearEntries.filter((e) => hasSession(e)).length
+  const byId = new Map(exercises.map((x) => [x.id, x]))
 
-  // Sous-cases les plus cochées, pour chaque type « détaillée »
+  // Exercices les plus faits, pour chaque séance « avec exercices »
   const detailed = types
-    .filter((x) => x.kind === 'strength')
+    .filter((x) => x.kind === 'exercises')
     .map((t) => {
       const counts = new Map<string, number>()
       for (const e of yearEntries) {
-        for (const g of e.sessions[t.id]?.groups ?? []) counts.set(g, (counts.get(g) ?? 0) + 1)
+        for (const id of Object.keys(e.sessions[t.id]?.exercises ?? {})) {
+          const name = byId.get(id)?.name
+          if (name) counts.set(name, (counts.get(name) ?? 0) + 1)
+        }
       }
       const groups = [...counts.entries()].sort((a, b) => b[1] - a[1])
       return { type: t, groups, max: groups[0]?.[1] ?? 1 }
     })
     .filter((d) => d.groups.length > 0)
 
-  // Endurance : totaux par type
-  const endurance = types
-    .filter((t) => t.kind === 'endurance')
-    .map((t) => {
+  // Endurance : totaux de l'année par exercice
+  const endurance = exercises
+    .filter((x) => x.kind === 'endurance')
+    .map((x) => {
       let count = 0
       let km = 0
       let min = 0
       let kmWithTime = 0
       let minWithDist = 0
       for (const e of yearEntries) {
-        const s = e.sessions[t.id]
-        if (!s) continue
-        count++
-        km += s.distanceKm ?? 0
-        min += s.durationMin ?? 0
-        if (s.distanceKm && s.durationMin) {
-          kmWithTime += s.distanceKm
-          minWithDist += s.durationMin
+        for (const s of Object.values(e.sessions)) {
+          const d = s.exercises?.[x.id]
+          if (!d) continue
+          count++
+          km += d.distanceKm ?? 0
+          min += d.durationMin ?? 0
+          if (d.distanceKm && d.durationMin) {
+            kmWithTime += d.distanceKm
+            minWithDist += d.durationMin
+          }
         }
       }
+      const color = types.find((t) => t.exerciseIds?.includes(x.id))?.color ?? 'var(--line)'
       return {
-        ...t,
+        id: x.id,
+        label: x.name,
+        color,
         count,
         km,
         min,
@@ -133,20 +167,30 @@ export function StatsView() {
       </div>
 
       <h2 className="section-title">Performances</h2>
-      {records.length ? (
-        <ul className="records">
-          {records.map((r) => (
-            <li key={exerciseKey(r.log.name)}>
-              <span className="record-name">{r.log.name.trim()}</span>
-              <span className="record-value">{formatLog(r.log)}</span>
-              <small>{formatShort(r.date)}</small>
-            </li>
-          ))}
-        </ul>
+      {perfGroups.length ? (
+        perfGroups.map(({ kind, list }) => (
+          <div key={kind}>
+            <h3 className="sub-title">{EXERCISE_KINDS[kind].label}</h3>
+            <ul className="records">
+              {list.map((x) => (
+                <li key={x.id}>
+                  <span className="record-name">{x.name}</span>
+                  {recordRows(x, records.get(x.id)!).map(([label, value, date]) => (
+                    <span key={label} className="record-row">
+                      <span>{label}</span>
+                      <strong>{value}</strong>
+                      <small>{formatShort(date)}</small>
+                    </span>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
       ) : (
         <p className="empty">
-          Ajoute un détail (exercice, séries × reps × kg) à une séance détaillée : ta
-          meilleure perf par exercice apparaîtra ici.
+          Coche un exercice dans une séance et note ta perf (séries × reps × charge, ou
+          distance et durée) : tes meilleures perfs par exercice apparaîtront ici.
         </p>
       )}
 

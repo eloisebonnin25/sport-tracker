@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { RemoteApi, RemoteEntry, RemoteType } from './types'
+import type { RemoteApi, RemoteEntry, RemoteExercise, RemoteType } from './types'
 
 /** Lecture par pages (le serveur limite le nombre de lignes par requête). */
 const PAGE = 500
@@ -10,6 +10,27 @@ function fail(error: { message: string; code?: string }): never {
 
 /** Accès aux tables Supabase pour le compte `userId`. */
 export function createRemote(client: SupabaseClient, userId: string): RemoteApi {
+  async function upsert(table: string, rows: object[], onConflict: string) {
+    if (!rows.length) return
+    const { error } = await client
+      .from(table)
+      .upsert(
+        rows.map((r) => ({ ...r, user_id: userId })),
+        { onConflict },
+      )
+    if (error) fail(error)
+  }
+
+  async function softDelete(table: string, ids: string[], editedAt: string) {
+    if (!ids.length) return
+    const { error } = await client
+      .from(table)
+      .update({ deleted_at: editedAt, edited_at: editedAt })
+      .eq('user_id', userId)
+      .in('id', ids)
+    if (error) fail(error)
+  }
+
   return {
     async fetchEntries(since) {
       const out: RemoteEntry[] = []
@@ -33,43 +54,27 @@ export function createRemote(client: SupabaseClient, userId: string): RemoteApi 
     async fetchTypes() {
       const { data, error } = await client
         .from('session_types')
-        .select('id,label,color,kind,groups,position,updated_at,edited_at,deleted_at')
+        .select('id,label,color,kind,groups,exercise_ids,position,updated_at,edited_at,deleted_at')
         .order('position', { ascending: true })
         .order('id', { ascending: true })
       if (error) fail(error)
       return (data ?? []) as RemoteType[]
     },
 
-    async upsertEntries(rows) {
-      if (!rows.length) return
-      const { error } = await client
-        .from('entries')
-        .upsert(
-          rows.map((r) => ({ ...r, user_id: userId })),
-          { onConflict: 'user_id,date' },
-        )
+    async fetchExercises() {
+      const { data, error } = await client
+        .from('exercises')
+        .select('id,name,kind,position,updated_at,edited_at,deleted_at')
+        .order('position', { ascending: true })
+        .order('id', { ascending: true })
       if (error) fail(error)
+      return (data ?? []) as RemoteExercise[]
     },
 
-    async upsertTypes(rows) {
-      if (!rows.length) return
-      const { error } = await client
-        .from('session_types')
-        .upsert(
-          rows.map((r) => ({ ...r, user_id: userId })),
-          { onConflict: 'user_id,id' },
-        )
-      if (error) fail(error)
-    },
-
-    async deleteTypes(ids, editedAt) {
-      if (!ids.length) return
-      const { error } = await client
-        .from('session_types')
-        .update({ deleted_at: editedAt, edited_at: editedAt })
-        .eq('user_id', userId)
-        .in('id', ids)
-      if (error) fail(error)
-    },
+    upsertEntries: (rows) => upsert('entries', rows, 'user_id,date'),
+    upsertTypes: (rows) => upsert('session_types', rows, 'user_id,id'),
+    deleteTypes: (ids, editedAt) => softDelete('session_types', ids, editedAt),
+    upsertExercises: (rows) => upsert('exercises', rows, 'user_id,id'),
+    deleteExercises: (ids, editedAt) => softDelete('exercises', ids, editedAt),
   }
 }

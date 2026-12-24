@@ -1,25 +1,24 @@
-import type { Entry, SessionData, SessionKind, SessionType } from './types'
+import type {
+  Entry,
+  Exercise,
+  ExerciseData,
+  ExerciseKind,
+  SessionData,
+  SessionKind,
+  SessionType,
+} from './types'
 
 export const KINDS: Record<SessionKind, { label: string; help: string }> = {
-  simple: { label: 'Simple', help: 'case à cocher' },
-  endurance: { label: 'Distance & durée', help: 'course, vélo, natation' },
-  strength: { label: 'Détaillée', help: 'sous-cases à cocher' },
+  simple: { label: 'Simple', help: 'une case à cocher' },
+  exercises: { label: 'Avec exercices', help: 'des exercices à cocher dedans' },
 }
 
-/** Seul le modèle « distance & durée » a une durée (pour calculer la vitesse). */
-export const hasDistance = (k: SessionKind) => k === 'endurance'
+export const EXERCISE_KINDS: Record<ExerciseKind, { label: string; help: string }> = {
+  strength: { label: 'Musculation', help: 'séries × reps × charge' },
+  endurance: { label: 'Endurance', help: 'distance & durée' },
+}
 
 export const hasSession = (e?: Entry) => !!e && Object.keys(e.sessions).length > 0
-
-/**
- * Ancien modèle « durée » (version de test précédente) : devenu « simple ».
- * Les données déjà saisies ne sont pas supprimées.
- */
-export function normalizeTypes(types: SessionType[]): SessionType[] {
-  return types.map((t) =>
-    (t.kind as string) === 'duration' ? { ...t, kind: 'simple' } : t,
-  )
-}
 
 /** Nombre affiché à la française (virgule, 2 décimales au plus). */
 export const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')
@@ -37,15 +36,14 @@ export function formatDuration(min: number): string {
   return `${h}h${String(m).padStart(2, '0')}`
 }
 
-export function speedKmh(d: SessionData): number | undefined {
+export function speedKmh(d: ExerciseData): number | undefined {
   if (!d.durationMin || !d.distanceKm) return undefined
   return d.distanceKm / (d.durationMin / 60)
 }
 
-/** Allure en min/km, ex. 5'30 */
-export function formatPace(d: SessionData): string | undefined {
-  if (!d.durationMin || !d.distanceKm) return undefined
-  const pace = d.durationMin / d.distanceKm
+/** Allure en min/km à partir d'une vitesse, ex. 5'30/km */
+export function formatPace(kmh: number): string {
+  const pace = 60 / kmh
   let m = Math.floor(pace)
   let s = Math.round((pace - m) * 60)
   if (s === 60) {
@@ -55,13 +53,30 @@ export function formatPace(d: SessionData): string | undefined {
   return `${m}'${String(s).padStart(2, '0')}/km`
 }
 
+/** Exercices cochés d'une séance, dans l'ordre de la séance (exercices supprimés exclus). */
+export function doneExercises(
+  type: SessionType,
+  data: SessionData,
+  byId: Map<string, Exercise>,
+): { exercise: Exercise; data: ExerciseData }[] {
+  const done = data.exercises ?? {}
+  const order = [...(type.exerciseIds ?? []), ...Object.keys(done)]
+  return [...new Set(order)]
+    .filter((id) => id in done && byId.has(id))
+    .map((id) => ({ exercise: byId.get(id)!, data: done[id] }))
+}
+
 /** Petits morceaux de texte décrivant une séance (liste du journal). */
-export function summarize(type: SessionType, data: SessionData): string[] {
-  const parts: string[] = []
-  if (type.kind === 'strength' && data.groups?.length) parts.push(data.groups.join(', '))
-  if (type.kind === 'endurance') {
-    if (data.distanceKm) parts.push(`${fmtNum(data.distanceKm)} km`)
-    if (data.durationMin) parts.push(formatDuration(data.durationMin))
-  }
-  return parts
+export function summarize(
+  type: SessionType,
+  data: SessionData,
+  byId: Map<string, Exercise>,
+): string[] {
+  if (type.kind !== 'exercises') return []
+  const names = doneExercises(type, data, byId).map(({ exercise, data: d }) =>
+    exercise.kind === 'endurance' && d.distanceKm
+      ? `${exercise.name} ${fmtNum(d.distanceKm)} km`
+      : exercise.name,
+  )
+  return names.length ? [names.join(', ')] : []
 }

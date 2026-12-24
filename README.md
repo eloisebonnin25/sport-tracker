@@ -1,8 +1,30 @@
 # Suivi Sport
 
-PWA (web app installable) pour suivre ses séances de sport : types de séance
-personnalisables (simple, distance & durée, détaillée avec sous-cases), poids, note du jour, journal
-continu (jours ou calendrier), stats. Fonctionne hors ligne, sur iPhone, Android et PC.
+PWA (web app installable) pour suivre ses séances de sport : séances personnalisables
+(simples, ou avec exercices), exercices de musculation (séries × reps × charge) ou d'endurance
+(distance & durée), records par exercice, poids, note du jour, journal continu (jours ou
+calendrier), stats. Fonctionne hors ligne, sur iPhone, Android et PC.
+
+## Modèle de données
+
+Deux niveaux : **Séance > Exercices**.
+
+- **Séance** (`SessionType`, table `session_types`) : nom, couleur, ordre, type
+  - `simple` : on la coche ou pas ;
+  - `exercises` (avec exercices) : on la coche, puis les exercices faits ; la séance liste les
+    exercices proposés (`exerciseIds`, ordre modifiable).
+- **Exercice** (`Exercise`, table `exercises`) : bibliothèque commune, un exercice peut être
+  proposé dans plusieurs séances (ex. Tractions dans « Dos » et « Haut du corps »)
+  - `strength` (musculation) : lignes séries × reps × charge, une ligne par série différente ;
+  - `endurance` : distance et durée (vitesse et allure calculées).
+- **Jour** (`Entry`, table `entries`) : séances cochées et, pour chacune, les exercices cochés
+  avec leur perf ; plus poids et note.
+- **Records** : calculés à l'affichage, jamais stockés (`src/records.ts`) : charge max (puis reps,
+  ce qui couvre les tractions sans charge), reps max, distance, durée et vitesse max. 🏆 quand un
+  record est battu (pas au tout premier essai). Visibles dans Stats → Performances.
+
+Les données à l'ancien format (types « distance & durée », « détaillée » avec sous-cases) sont
+converties à la lecture (`src/model.ts`), sans être réécrites d'office.
 
 - App en ligne : https://eloisebonnin25.github.io/sport-tracker/
 - Code : https://github.com/eloisebonnin25/sport-tracker
@@ -52,7 +74,7 @@ Secrets GitHub : dépôt → Settings → Secrets and variables → Actions.
 
 ### Si je perds / casse quelque chose
 
-- **Voir ou modifier mes données** : Supabase → Table Editor (tables `entries`, `session_types`).
+- **Voir ou modifier mes données** : Supabase → Table Editor (tables `entries`, `session_types`, `exercises`).
 - **Voir les comptes, en supprimer un** : Supabase → Authentication → Users.
 - **Les e-mails n'arrivent plus** : vérifier la clé SMTP (Brevo → SMTP & API, la regénérer au
   besoin, puis la remettre dans Supabase → SMTP Settings) et le quota quotidien Brevo.
@@ -81,10 +103,10 @@ Au premier login, les données locales existantes sont envoyées sur le compte (
 _État : en ligne depuis le 22/12/2026._
 
 **Première ouverture** (appareil sans données, non connecté) : une fenêtre demande les sports
-pratiqués (salle, running, vélo, natation, yoga, fitness, danse, autre) et, pour la salle, le
-mode préféré : une case « Salle de sport » + muscles, ou une case par muscle + exercices.
-Les types de départ sont créés selon ces choix (`src/onboarding.ts`), modifiables ensuite
-dans Profil. Un appareil neuf qui se connecte à un compte existant prend les types du compte.
+pratiqués (salle, running, vélo, natation, yoga, fitness, danse, autre). Les séances et
+exercices de départ sont créés selon ces choix (`src/onboarding.ts` ; la salle donne une séance
+par groupe musculaire avec ses exercices), modifiables ensuite dans Profil. Un appareil neuf
+qui se connecte à un compte existant prend les séances et exercices du compte.
 
 **E-mails** : confirmation d'inscription et mot de passe oublié par **code** à taper dans
 l'app (modèles dans `supabase/email-templates/`, à coller dans Supabase).
@@ -173,7 +195,7 @@ En production, elles viennent des secrets GitHub `SUPABASE_URL` et `SUPABASE_ANO
 (voir `.github/workflows/deploy.yml`).
 
 ```bash
-npm test            # teste le moteur de synchro avec un faux serveur (aucun réseau)
+npm test            # migration, records, et moteur de synchro avec un faux serveur (aucun réseau)
 ```
 
 ### Tester les comptes avant de publier
@@ -198,14 +220,16 @@ npm test            # teste le moteur de synchro avec un faux serveur (aucun ré
 - `src/supabase.ts` : client Supabase (URL + clé publique lues dans `VITE_SUPABASE_*`)
 - `src/sync/engine.ts` : moteur de synchro (pur, testé) ; `remote.ts` : accès aux tables ;
   `state.ts` : modifications en attente, enregistrées sur l'appareil
-- `src/types.ts`, `src/sessions.ts`, `src/migrate.ts` : modèle des séances et migration de l'ancien format
+- `src/types.ts` : modèle (séances, exercices, jours) ; `src/model.ts` : conversion des anciens
+  formats ; `src/migrate.ts` : reprise de la toute première base ; `src/sessions.ts` : affichage
+- `src/records.ts` : records par exercice (calculés)
 - `src/onboarding.ts` + `src/components/Onboarding.tsx` : accueil de première ouverture (choix des sports)
 - `src/components/*` : écrans (Aujourd'hui, Journal, Stats, Profil ; les réglages de séance et les données sont dans Profil)
 - `vite.config.ts` : configuration PWA (manifest + service worker, mise à jour auto)
 - `supabase/schema.sql` : tables, sécurité par ligne, droits, fonctions
 - `supabase/tests/rls.sql` : test d'isolation entre utilisateurs
 - `supabase/email-templates/` : e-mails avec code (à coller dans Supabase)
-- `scripts/test-sync.ts` : tests du moteur de synchro (`npm test`)
+- `scripts/test-*.ts` : tests (`npm test`) du moteur de synchro, des records et de la migration
 
 ## Déploiement
 

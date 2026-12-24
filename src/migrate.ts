@@ -1,10 +1,10 @@
-import {
-  DEFAULT_TYPES,
-  type Entry,
-  type LegacyCategory,
-  type LegacyEntry,
-  type SessionData,
-  type SessionType,
+import { DEFAULT_START } from './onboarding'
+import type {
+  LegacyCategory,
+  LegacyEntry,
+  RawEntry,
+  RawSessionData,
+  RawType,
 } from './types'
 
 /** Catégories par défaut de la version 1 (utilisées si jamais modifiées). */
@@ -24,7 +24,7 @@ const STRENGTH_IDS = ['dos', 'bras', 'epaules', 'abdos', 'fesses', 'jambes']
 const SALLE_ID = 'salle'
 
 /**
- * v1 -> v2 :
+ * v1 -> v2 (le résultat passe ensuite par migrateV2, voir model.ts) :
  * - les groupes musculaires deviennent les groupes d'un type « Salle » ;
  * - run devient un type « distance & durée » ;
  * - yoga, équitation et les catégories ajoutées par l'utilisateur deviennent des types simples.
@@ -33,11 +33,11 @@ const SALLE_ID = 'salle'
 export function migrateLegacy(
   categories: LegacyCategory[],
   entries: LegacyEntry[],
-): { types: SessionType[]; entries: Entry[] } {
+): { types: RawType[]; entries: RawEntry[] } {
   const cats = categories.length ? categories : LEGACY_DEFAULT_CATEGORIES
   const byId = new Map(cats.map((c) => [c.id, c]))
 
-  const types: SessionType[] = []
+  const types: RawType[] = []
   const strengthLabels = new Map<string, string>()
   for (const c of cats) {
     if (STRENGTH_IDS.includes(c.id)) {
@@ -59,9 +59,9 @@ export function migrateLegacy(
     }
   }
 
-  const out: Entry[] = []
+  const out: RawEntry[] = []
   for (const e of entries) {
-    const sessions: Record<string, SessionData> = {}
+    const sessions: Record<string, RawSessionData> = {}
     for (const id of e.done ?? []) {
       const cat = byId.get(id)
       if (!cat) continue
@@ -72,11 +72,11 @@ export function migrateLegacy(
         sessions[id] = {}
       }
     }
-    const entry: Entry = { date: e.date, sessions }
+    const entry: RawEntry = { date: e.date, sessions }
     if (e.weight !== undefined) entry.weight = e.weight
     if (e.note) entry.note = e.note
     if (Object.keys(sessions).length || entry.weight !== undefined || entry.note)
       out.push(entry)
   }
-  return { types: types.length ? types : DEFAULT_TYPES, entries: out }
+  return { types: types.length ? types : DEFAULT_START.types, entries: out }
 }

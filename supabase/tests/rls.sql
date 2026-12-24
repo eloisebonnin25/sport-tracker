@@ -26,6 +26,9 @@ select set_config('request.jwt.claims',
 insert into public.entries (date, sessions, weight)
 values ('2027-01-01', '{"salle":{}}', 60);
 
+insert into public.exercises (id, name, kind)
+values ('x-test', 'Tractions', 'strength');
+
 -- ---- B essaie d'accéder aux données de A ----
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
@@ -61,6 +64,26 @@ begin
    where user_id = '00000000-0000-0000-0000-0000000000a1';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FAIL : B a supprimé la ligne de A'; end if;
+
+  -- Mêmes règles pour la bibliothèque d'exercices
+  select count(*) into n from public.exercises;
+  if n <> 0 then raise exception 'FAIL : B voit % exercice(s) de A', n; end if;
+
+  blocked := false;
+  begin
+    insert into public.exercises (user_id, id, name, kind)
+    values ('00000000-0000-0000-0000-0000000000a1', 'x-pirate', 'Pirate', 'strength');
+  exception when insufficient_privilege then
+    blocked := true;
+  end;
+  if not blocked then
+    raise exception 'FAIL : B a pu créer un exercice au nom de A';
+  end if;
+
+  update public.exercises set name = 'Pirate'
+   where user_id = '00000000-0000-0000-0000-0000000000a1';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAIL : B a modifié un exercice de A'; end if;
 end $$;
 
 -- ---- Un visiteur non connecté n'a accès à rien ----
@@ -76,6 +99,16 @@ begin
   end;
   if not blocked then
     raise exception 'FAIL : un visiteur non connecté peut lire la table entries';
+  end if;
+
+  blocked := false;
+  begin
+    perform 1 from public.exercises limit 1;
+  exception when insufficient_privilege then
+    blocked := true;
+  end;
+  if not blocked then
+    raise exception 'FAIL : un visiteur non connecté peut lire la table exercises';
   end if;
 end $$;
 
@@ -129,6 +162,9 @@ begin
   select count(*) into n from public.entries
    where user_id = '00000000-0000-0000-0000-0000000000a1' and weight = 60;
   if n <> 1 then raise exception 'FAIL : la ligne de A a été altérée'; end if;
+  select count(*) into n from public.exercises
+   where user_id = '00000000-0000-0000-0000-0000000000a1' and name = 'Tractions';
+  if n <> 1 then raise exception 'FAIL : l''exercice de A a été altéré'; end if;
   raise notice 'OK : isolation vérifiée';
 end $$;
 

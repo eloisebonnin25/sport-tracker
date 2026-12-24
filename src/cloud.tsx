@@ -323,6 +323,8 @@ export function CloudProvider({ children }: { children: ReactNode }) {
       s.pending = {}
       s.typeIds = undefined
       delete s.typesPendingAt
+      s.exerciseIds = undefined
+      delete s.exercisesPendingAt
     })
     setLinkPlan(null)
     setStatus('idle')

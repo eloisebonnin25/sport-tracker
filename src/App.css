@@ -344,9 +344,9 @@ main {
   border-radius: var(--radius);
 }
 .records li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 10px 14px;
 }
 .records li + li {
@@ -355,15 +355,32 @@ main {
 .record-name {
   font-weight: 600;
 }
-.record-value {
+/* Une ligne par record : libellé, valeur, date */
+.record-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 10px;
+  font-size: 0.85rem;
+}
+.record-row > span {
+  color: var(--muted);
+}
+.record-row strong {
   text-align: right;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.records small {
+.record-row small {
   grid-column: 1 / -1;
   color: var(--muted);
+  font-size: 0.72rem;
+}
+.sub-title {
+  margin: 12px 0 6px;
   font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 /* Vue « Jours » : liste continue, un bloc par mois */
@@ -931,66 +948,6 @@ button.link {
 .onboarding-actions {
   margin-top: 16px;
 }
-.choice-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.choice-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
-  text-align: left;
-}
-.choice-card.on {
-  border-color: var(--black);
-  box-shadow: 0 0 0 1px var(--black);
-}
-.choice-card > span:not(.choice-preview) {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.choice-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-}
-.mini-row,
-.mini-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.mini-check {
-  align-self: flex-start;
-  padding: 5px 10px;
-  border-radius: var(--radius-sm);
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.mini-chip {
-  padding: 3px 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  font-size: 0.72rem;
-}
-.mini-chip.on {
-  background: var(--black);
-  border-color: var(--black);
-  color: var(--bg);
-}
-
 /* ---------- Format des fichiers ---------- */
 .format-box {
   background: var(--card);
@@ -1119,6 +1076,54 @@ button.link {
 .add-group button {
   flex: none;
 }
+/* Exercices proposés dans une séance (Profil) */
+.linked-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.linked-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: 0.9rem;
+}
+.linked-list li > span {
+  flex: 1;
+  min-width: 0;
+}
+.linked-list small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.linked-list button {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--card);
+  flex: none;
+}
+.linked-list button:disabled {
+  opacity: 0.35;
+}
+.type-row select.ex-kind {
+  flex: none;
+  padding: 9px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.85rem;
+}
+.type-card > .hint {
+  font-size: 0.75rem;
+}
 
 /* ---------- Détails de séance (formulaire d'une journée) ---------- */
 .session-card {
@@ -1200,49 +1205,86 @@ button.link {
   color: var(--muted);
 }
 
-/* Perfs d'une séance détaillée (séries × reps × kg) */
-.logs {
+/* Exercices d'une séance : case « + Exercice », ajout par le nom */
+.chip.add {
+  border-style: dashed;
+  color: var(--muted);
+}
+.chip.add.open {
+  border-style: solid;
+  border-color: var(--black);
+  color: var(--text);
+}
+.ex-picker {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
-.log-row {
-  padding: 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-}
-.log-head {
-  display: flex;
-  gap: 6px;
-}
-.log-head input {
+.ex-picker .add-group input {
   flex: 1;
   min-width: 0;
   padding: 9px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  background: var(--card);
+  background: var(--bg);
   font-size: 1rem;
+}
+.ex-picker .hint {
+  margin: 0;
+}
+.kind-seg button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.2;
+}
+.kind-seg small {
+  font-size: 0.68rem;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* Perf d'un exercice coché (séries × reps × kg, ou distance & durée) */
+.ex-block {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.ex-name {
   font-weight: 600;
+  font-size: 0.9rem;
+}
+.ex-block .num-grid {
+  margin-top: 8px;
+}
+.ex-block .num-field input {
+  background: var(--card);
+  padding: 8px;
+}
+.set-line {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  margin-top: 8px;
+}
+.set-line .num-field {
+  flex: 1;
+  min-width: 0;
 }
 .log-remove {
   flex: none;
   width: 38px;
+  height: 38px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--muted);
 }
-.log-nums {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin-top: 8px;
-}
-.log-nums .num-field input {
-  background: var(--card);
-  padding: 8px;
+.ex-block .add-log {
+  display: block;
+  margin: 8px 0 0 auto;
 }
 .log-status {
   margin: 8px 0 0;

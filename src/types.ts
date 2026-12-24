@@ -1,35 +1,49 @@
 /**
- * Modèle de données v2 : on coche un TYPE DE SÉANCE (Salle, Running…), dont le
- * modèle (kind) décide des champs facultatifs à remplir.
+ * Modèle de données v3 : deux niveaux, Séance > Exercices.
+ * - On coche une SÉANCE (Salle - Dos, Running, Yoga…) : simple (une case) ou avec exercices.
+ * - Une séance « avec exercices » propose des EXERCICES, pris dans une bibliothèque
+ *   commune (un exercice peut servir dans plusieurs séances). On les coche à leur tour
+ *   et on peut noter la perf, selon le type d'exercice (musculation ou endurance).
  */
-export type SessionKind = 'simple' | 'endurance' | 'strength'
+export type SessionKind = 'simple' | 'exercises'
 
 export interface SessionType {
   id: string
   label: string
   color: string
   kind: SessionKind
-  /** Sous-cases proposées (kind = strength, affiché « Détaillée »). */
-  groups?: string[]
+  /** Exercices proposés, dans l'ordre d'affichage (kind = exercises). */
+  exerciseIds?: string[]
 }
 
-/** Une perf notée pendant une séance détaillée : tout est facultatif sauf le nom. */
-export interface ExerciseLog {
+export type ExerciseKind = 'strength' | 'endurance'
+
+export interface Exercise {
+  id: string
   name: string
-  sets?: number
+  kind: ExerciseKind
+}
+
+/** Une ligne de séries : « 3 × 8 à 40 kg ». Tout est facultatif. */
+export interface SetLine {
+  count?: number
   reps?: number
   kg?: number
 }
 
-/** Détails facultatifs d'une séance. Une séance cochée sans détail = {}. */
-export interface SessionData {
-  /** Sous-cases cochées (kind = strength). */
-  groups?: string[]
-  /** Perfs (séries × reps × kg) notées pour cette séance (kind = strength) : base des records. */
-  exercises?: ExerciseLog[]
-  /** Distance & durée (kind = endurance) : la vitesse est calculée. */
-  durationMin?: number
+/** Perf notée pour un exercice coché. Coché sans détail = {}. */
+export interface ExerciseData {
+  /** Musculation : une ligne en général, plusieurs si les séries diffèrent. */
+  sets?: SetLine[]
+  /** Endurance : la vitesse est calculée. */
   distanceKm?: number
+  durationMin?: number
+}
+
+/** Une séance cochée. Sans exercice coché = {}. */
+export interface SessionData {
+  /** exerciseId -> perf. Présence de la clé = exercice fait. */
+  exercises?: Record<string, ExerciseData>
   /** Ancienne note par séance : plus saisie, conservée pour les données existantes. */
   note?: string
 }
@@ -46,10 +60,49 @@ export interface Entry {
 
 export interface BackupFile {
   app: 'sport-tracker'
-  version: 2
+  version: 3
   exportedAt: string
   types: SessionType[]
+  exercises: Exercise[]
   entries: Entry[]
+}
+
+/* ---------- Formats lus pour migration (v2 et données encore à l'ancien format) ---------- */
+
+/** Ancienne perf (v2) : un nom libre, pas d'identifiant d'exercice. */
+export interface V2ExerciseLog {
+  name: string
+  sets?: number
+  reps?: number
+  kg?: number
+}
+
+/** Type de séance tel que stocké : ancien modèle (endurance, strength + groups…) ou actuel. */
+export interface RawType {
+  id: string
+  label: string
+  color: string
+  kind: string
+  groups?: string[]
+  exerciseIds?: string[]
+}
+
+export interface RawSessionData {
+  /** v2 : sous-cases cochées. */
+  groups?: string[]
+  /** v2 : liste de perfs ; v3 : exerciseId -> perf. */
+  exercises?: V2ExerciseLog[] | Record<string, ExerciseData>
+  /** v2 : distance & durée au niveau de la séance. */
+  durationMin?: number
+  distanceKm?: number
+  note?: string
+}
+
+export interface RawEntry {
+  date: string
+  sessions: Record<string, RawSessionData>
+  weight?: number
+  note?: string
 }
 
 /* ---------- Ancien format (v1 : une case par groupe musculaire) ---------- */
@@ -65,22 +118,8 @@ export interface LegacyEntry {
   note?: string
 }
 
-export const DEFAULT_TYPES: SessionType[] = [
-  {
-    id: 'salle',
-    label: 'Salle',
-    color: '#3b82f6',
-    kind: 'strength',
-    groups: ['Dos', 'Pecs', 'Épaules', 'Bras', 'Abdos', 'Fesses', 'Jambes'],
-  },
-  { id: 'run', label: 'Running', color: '#06b6d4', kind: 'endurance' },
-  { id: 'velo', label: 'Vélo', color: '#f59e0b', kind: 'endurance' },
-  { id: 'yoga', label: 'Yoga', color: '#84cc16', kind: 'simple' },
-  { id: 'equitation', label: 'Équitation', color: '#a16207', kind: 'simple' },
-]
-
 /** Limites identiques aux règles du serveur (supabase/schema.sql). */
-export const MAX_LABEL = 60 // nom d'un type de séance
+export const MAX_LABEL = 60 // nom d'une séance ou d'un exercice
 export const MAX_WEIGHT = 500 // kg, exclu
 export const MAX_NOTE = 5000 // caractères
 
