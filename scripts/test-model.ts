@@ -50,6 +50,18 @@ test('séances : ancien modèle → simple ou avec exercices', () => {
   )
 })
 
+test('séance avec métriques : mesures valides, toutes proposées par défaut', () => {
+  const t = (metrics?: string[]) =>
+    normalizeType({ id: 'rando', label: 'Rando', color: '#f59e0b', kind: 'metrics', metrics })
+  assert.deepEqual(t(['elevation', 'distance', 'vitesse']).metrics, ['distance', 'elevation'])
+  assert.deepEqual(t().metrics, ['distance', 'duration', 'elevation'])
+  const e: RawEntry = {
+    date: '2026-12-03',
+    sessions: { rando: { metrics: { distanceKm: 12, durationMin: 190, elevationM: 650 } } },
+  }
+  assert.deepEqual(normalizeEntry(e), e)
+})
+
 test('une séance repassée en simple garde ses exercices pour un retour', () => {
   const t = normalizeType({ id: 'a', label: 'A', color: '#000000', kind: 'simple', exerciseIds: ['n-x'] })
   assert.equal(t.kind, 'simple')

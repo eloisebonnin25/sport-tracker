@@ -84,6 +84,7 @@ const TYPES: ListSpec<SessionType, RemoteType> = {
         kind: t.kind,
         groups: [],
         exercise_ids: (t.exerciseIds ?? []).slice(0, MAX_IDS),
+        metrics: t.metrics ?? [],
         position,
         edited_at: editedAt,
         deleted_at: null,
@@ -98,8 +99,9 @@ const TYPES: ListSpec<SessionType, RemoteType> = {
       kind: r.kind,
       groups: r.groups ?? [],
       exerciseIds: r.exercise_ids ?? [],
+      metrics: r.metrics ?? [],
     }),
-  canon: (t) => JSON.stringify([t.id, t.label, t.color, t.kind, t.exerciseIds ?? []]),
+  canon: (t) => JSON.stringify([t.id, t.label, t.color, t.kind, t.exerciseIds ?? [], t.metrics ?? []]),
   patch: (types) => ({ types }),
 }
 

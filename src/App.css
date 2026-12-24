@@ -1076,43 +1076,6 @@ button.link {
 .add-group button {
   flex: none;
 }
-/* Exercices proposés dans une séance (Profil) */
-.linked-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.linked-list li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 4px 4px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  font-size: 0.9rem;
-}
-.linked-list li > span {
-  flex: 1;
-  min-width: 0;
-}
-.linked-list small {
-  color: var(--muted);
-  font-size: 0.72rem;
-}
-.linked-list button {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--card);
-  flex: none;
-}
-.linked-list button:disabled {
-  opacity: 0.35;
-}
 .type-row select.ex-kind {
   flex: none;
   padding: 9px 6px;
@@ -1243,6 +1206,18 @@ button.link {
   font-size: 0.68rem;
   font-weight: 400;
   opacity: 0.8;
+}
+
+/* Séance « avec métriques » : distance, durée, dénivelé côte à côte */
+.metrics-grid {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  margin-top: 10px;
+}
+.groups-editor .chips {
+  margin-top: 6px;
+}
+.groups-editor .ex-picker {
+  margin-top: 8px;
 }
 
 /* Perf d'un exercice coché (séries × reps × kg, ou distance & durée) */

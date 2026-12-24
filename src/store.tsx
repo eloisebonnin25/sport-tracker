@@ -19,7 +19,7 @@ import {
   resetSyncState,
 } from './sync/state'
 import type { LocalData, RemotePatch } from './sync/types'
-import type { BackupFile, Entry, Exercise, ExerciseData, SessionType } from './types'
+import type { BackupFile, Entry, Exercise, ExerciseData, SessionMetrics, SessionType } from './types'
 
 interface Store {
   ready: boolean
@@ -34,6 +34,8 @@ interface Store {
   toggleExercise: (date: string, typeId: string, exerciseId: string) => void
   /** Remplace la perf notée pour un exercice coché. */
   setExerciseData: (date: string, typeId: string, exerciseId: string, data: ExerciseData) => void
+  /** Remplace les métriques notées d'une séance cochée (distance, durée, dénivelé). */
+  setSessionMetrics: (date: string, typeId: string, metrics: SessionMetrics) => void
   setTypes: (types: SessionType[]) => void
   setExercises: (exercises: Exercise[]) => void
   exportBackup: () => BackupFile
@@ -163,6 +165,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [editExercises],
   )
 
+  const setSessionMetrics = useCallback<Store['setSessionMetrics']>(
+    (date, typeId, metrics) => {
+      const current = entriesRef.current[date] ?? blank(date)
+      const data = { ...(current.sessions[typeId] ?? {}) }
+      if (Object.keys(metrics).length) data.metrics = metrics
+      else delete data.metrics
+      commit({ ...current, sessions: { ...current.sessions, [typeId]: data } })
+    },
+    [commit],
+  )
+
   const setTypes = useCallback((next: SessionType[]) => {
     typesRef.current = next
     setTypesState(next)
@@ -270,6 +283,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toggleSession,
       toggleExercise,
       setExerciseData,
+      setSessionMetrics,
       setTypes,
       setExercises,
       exportBackup,
@@ -290,6 +304,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toggleSession,
       toggleExercise,
       setExerciseData,
+      setSessionMetrics,
       setTypes,
       setExercises,
       exportBackup,

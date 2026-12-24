@@ -13,7 +13,8 @@
 -- ---------- Tables ----------
 
 -- Séances de chaque utilisateur (Dos, Running, Yoga…)
--- kind : 'simple' ou 'exercises' (avec exercices, listés dans exercise_ids).
+-- kind : 'simple', 'metrics' (avec métriques : distance, durée, dénivelé, listées dans
+-- metrics) ou 'exercises' (avec exercices, listés dans exercise_ids).
 -- 'endurance', 'strength' et groups : ancien modèle, encore lu par l'app.
 create table if not exists public.session_types (
   user_id    uuid        not null default auth.uid()
@@ -24,6 +25,7 @@ create table if not exists public.session_types (
   kind       text        not null,
   groups     text[]      not null default '{}' check (cardinality(groups) <= 100),
   exercise_ids text[]    not null default '{}' check (cardinality(exercise_ids) <= 200),
+  metrics    text[]      not null default '{}' check (cardinality(metrics) <= 10),
   position   int         not null default 0,
   updated_at timestamptz not null default now(),
   edited_at  timestamptz not null default now(),
@@ -81,7 +83,13 @@ alter table public.session_types add constraint session_types_exercise_ids_check
   check (cardinality(exercise_ids) <= 200);
 alter table public.session_types drop constraint if exists session_types_kind_check;
 alter table public.session_types add constraint session_types_kind_check
-  check (kind in ('simple', 'exercises', 'endurance', 'strength'));
+  check (kind in ('simple', 'metrics', 'exercises', 'endurance', 'strength'));
+
+-- Séances « avec métriques » (distance, durée, dénivelé) : mesures proposées
+alter table public.session_types add column if not exists metrics text[] not null default '{}';
+alter table public.session_types drop constraint if exists session_types_metrics_check;
+alter table public.session_types add constraint session_types_metrics_check
+  check (cardinality(metrics) <= 10);
 
 -- ---------- Horodatages maintenus par le serveur ----------
 --

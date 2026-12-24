@@ -1,15 +1,16 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { downloadBackup } from '../backup'
 import { useCloud } from '../cloud'
 import { migrateLegacy } from '../migrate'
 import { migrateV2, newId, normalizeEntry, normalizeType } from '../model'
-import { EXERCISE_KINDS, KINDS } from '../sessions'
+import { EXERCISE_KINDS, KINDS, SESSION_METRIC_INFO } from '../sessions'
 import { useStore } from '../store'
 import {
   MAX_LABEL,
   MAX_NOTE,
   MAX_WEIGHT,
   NEW_TYPE_COLORS,
+  SESSION_METRICS,
   type BackupFile,
   type Exercise,
   type ExerciseKind,
@@ -18,6 +19,7 @@ import {
   type RawEntry,
   type RawType,
   type SessionKind,
+  type SessionMetric,
   type SessionType,
 } from '../types'
 import { ExercisePicker } from './ExercisePicker'
@@ -42,7 +44,11 @@ const EXAMPLE = `{
       "id": "run", "label": "Running", "color": "#06b6d4",
       "kind": "exercises", "exerciseIds": ["n-footing"]
     },
-    { "id": "yoga", "label": "Yoga", "color": "#84cc16", "kind": "simple" }
+    { "id": "yoga", "label": "Yoga", "color": "#84cc16", "kind": "simple" },
+    {
+      "id": "rando", "label": "Rando", "color": "#f59e0b",
+      "kind": "metrics", "metrics": ["distance", "duration", "elevation"]
+    }
   ],
   "exercises": [
     { "id": "n-tractions", "name": "Tractions", "kind": "strength" },
@@ -60,7 +66,8 @@ const EXAMPLE = `{
         "run": {
           "exercises": { "n-footing": { "distanceKm": 8.5, "durationMin": 45 } }
         },
-        "yoga": {}
+        "yoga": {},
+        "rando": { "metrics": { "distanceKm": 12, "durationMin": 190, "elevationM": 650 } }
       },
       "weight": 58.4,
       "note": "belle journée"
@@ -112,7 +119,10 @@ function validateEntries(entries: unknown): RawEntry[] {
     dates.add(e.date)
     if (!isObj(e.sessions)) throw new Error(`Le jour ${e.date} : "sessions" doit être un objet.`)
     for (const s of Object.values(e.sessions)) {
-      if (!isObj(s) || !validExercises(s.exercises))
+      const m = isObj(s) ? s.metrics : undefined
+      const okMetrics =
+        m === undefined || (isObj(m) && ['distanceKm', 'durationMin', 'elevationM'].every((k) => isNum(m[k])))
+      if (!isObj(s) || !validExercises(s.exercises) || !okMetrics)
         throw new Error(`Le jour ${e.date} : séance ou "exercises" invalide (voir la structure du fichier).`)
     }
   }
@@ -131,7 +141,8 @@ function validateTypes(types: unknown, kinds: string[]): RawType[] {
         COLOR_RE.test(t.color) &&
         kinds.includes(t?.kind) &&
         (t.groups === undefined || (Array.isArray(t.groups) && t.groups.every(isStr))) &&
-        (t.exerciseIds === undefined || (Array.isArray(t.exerciseIds) && t.exerciseIds.every(isStr))),
+        (t.exerciseIds === undefined || (Array.isArray(t.exerciseIds) && t.exerciseIds.every(isStr))) &&
+        (t.metrics === undefined || (Array.isArray(t.metrics) && t.metrics.every(isStr))),
     )
   )
     throw new Error(
@@ -230,12 +241,12 @@ function NameInput({
   )
 }
 
-/** Édition d'une séance : nom, couleur, ordre, modèle, exercices proposés. */
+/** Édition d'une séance : nom, couleur, ordre, type, mesures ou exercices proposés. */
 function TypeEditor({
   type,
   index,
   count,
-  byId,
+  exercises,
   onChange,
   onMove,
   onRemove,
@@ -243,23 +254,32 @@ function TypeEditor({
   type: SessionType
   index: number
   count: number
-  byId: Map<string, Exercise>
+  exercises: Exercise[]
   onChange: (patch: Partial<SessionType>) => void
   onMove: (delta: number) => void
   onRemove: () => void
 }) {
-  const ids = (type.exerciseIds ?? []).filter((id) => byId.has(id))
+  const [adding, setAdding] = useState(false)
+  const ids = (type.exerciseIds ?? []).filter((id) => exercises.some((x) => x.id === id))
+  const metrics = type.metrics ?? []
 
-  const moveExercise = (i: number, delta: number) => {
-    const next = [...ids]
-    const target = i + delta
-    if (target < 0 || target >= next.length) return
-    ;[next[i], next[target]] = [next[target], next[i]]
-    onChange({ exerciseIds: next })
+  // Les exercices d'une séance suivent l'ordre de la bibliothèque.
+  const toggleExercise = (id: string) => {
+    const next = new Set(ids)
+    if (!next.delete(id)) next.add(id)
+    onChange({ exerciseIds: exercises.map((x) => x.id).filter((x) => next.has(x)) })
   }
 
+  const toggleMetric = (m: SessionMetric) => {
+    const next = metrics.includes(m) ? metrics.filter((x) => x !== m) : [...metrics, m]
+    if (next.length) onChange({ metrics: SESSION_METRICS.filter((x) => next.includes(x)) })
+  }
+
+  const changeKind = (kind: SessionKind) =>
+    onChange(kind === 'metrics' && !metrics.length ? { kind, metrics: [...SESSION_METRICS] } : { kind })
+
   return (
-    <li className="type-card">
+    <li className="type-card" style={{ '--cat': type.color } as CSSProperties}>
       <div className="type-row">
         <input
           type="color"
@@ -286,57 +306,74 @@ function TypeEditor({
 
       <label className="kind-select">
         <span>Type de séance</span>
-        <select value={type.kind} onChange={(e) => onChange({ kind: e.target.value as SessionKind })}>
+        <select value={type.kind} onChange={(e) => changeKind(e.target.value as SessionKind)}>
           {KIND_IDS.map((k) => (
             <option key={k} value={k}>
-              {KINDS[k].label} — {KINDS[k].help}
+              {KINDS[k].label}
             </option>
           ))}
         </select>
       </label>
 
+      {type.kind === 'metrics' && (
+        <div className="groups-editor">
+          <span className="hint">Ce que tu notes pour cette séance :</span>
+          <div className="chips">
+            {SESSION_METRICS.map((m) => {
+              const on = metrics.includes(m)
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  className={`chip${on ? ' on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => toggleMetric(m)}
+                >
+                  {SESSION_METRIC_INFO[m].label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
       {type.kind === 'exercises' && (
         <div className="groups-editor">
-          <span className="hint">Exercices proposés dans cette séance :</span>
-          {ids.length > 0 && (
-            <ul className="linked-list">
-              {ids.map((id, i) => {
-                const ex = byId.get(id)!
-                return (
-                  <li key={id}>
-                    <span>
-                      {ex.name} <small>{EXERCISE_KINDS[ex.kind].label}</small>
-                    </span>
-                    <button
-                      type="button"
-                      disabled={i === 0}
-                      onClick={() => moveExercise(i, -1)}
-                      aria-label={`Monter ${ex.name}`}
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onChange({ exerciseIds: ids.filter((x) => x !== id) })}
-                      aria-label={`Retirer ${ex.name} de la séance`}
-                    >
-                      ✕
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+          <span className="hint">
+            Exercices proposés dans cette séance (touche pour ajouter ou retirer) :
+          </span>
+          <div className="chips">
+            {exercises.map((x) => {
+              const on = ids.includes(x.id)
+              return (
+                <button
+                  key={x.id}
+                  type="button"
+                  className={`chip${on ? ' on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => toggleExercise(x.id)}
+                >
+                  {x.name}
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              className={`chip add${adding ? ' open' : ''}`}
+              aria-expanded={adding}
+              onClick={() => setAdding((a) => !a)}
+            >
+              + Nouvel exercice
+            </button>
+          </div>
+          {adding && (
+            <ExercisePicker library onPick={(ex) => onChange({ exerciseIds: [...ids, ex.id] })} />
           )}
-          <ExercisePicker
-            exclude={ids}
-            onPick={(ex) => !ids.includes(ex.id) && onChange({ exerciseIds: [...ids, ex.id] })}
-          />
         </div>
       )}
     </li>
   )
 }
-
 /** Un exercice de la bibliothèque : nom, type, séances qui le proposent. */
 function ExerciseEditor({
   exercise,
@@ -376,20 +413,10 @@ function ExerciseEditor({
   )
 }
 
-/** Réglages personnels affichés dans l'onglet Profil : séances, exercices, données. */
-export function SettingsSections() {
-  const { types, setTypes, exercises, setExercises, exportBackup, importBackup, entries } = useStore()
-  const cloud = useCloud()
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [message, setMessage] = useState('')
-  const [isError, setIsError] = useState(false)
+/** Onglet Séances : les séances (type, mesures, exercices proposés) et la bibliothèque d'exercices. */
+export function SessionSettings() {
+  const { types, setTypes, exercises, setExercises, entries } = useStore()
   const [creating, setCreating] = useState(false)
-  const notify = (text: string, error = false) => {
-    setMessage(text)
-    setIsError(error)
-  }
-  const byId = useMemo(() => new Map(exercises.map((x) => [x.id, x])), [exercises])
-
   const update = (id: string, patch: Partial<SessionType>) =>
     setTypes(types.map((t) => (t.id === id ? { ...t, ...patch } : t)))
 
@@ -411,7 +438,7 @@ export function SettingsSections() {
 
   const add = () => {
     const color = NEW_TYPE_COLORS[types.length % NEW_TYPE_COLORS.length]
-    setTypes([...types, { id: newId('type'), label: 'Nouvelle séance', color, kind: 'exercises', exerciseIds: [] }])
+    setTypes([...types, { id: newId('type'), label: 'Nouvelle séance', color, kind: 'simple' }])
   }
 
   const updateExercise = (id: string, patch: Partial<Exercise>) =>
@@ -430,34 +457,13 @@ export function SettingsSections() {
       setTypes(types.map((t) => ({ ...t, exerciseIds: t.exerciseIds?.filter((id) => id !== x.id) })))
   }
 
-  const doExport = () => {
-    downloadBackup(exportBackup())
-    notify('Sauvegarde téléchargée.')
-  }
-
-  const doImport = async (file: File) => {
-    try {
-      const data = parseBackup(await file.text())
-      if (
-        !confirm(
-          `Remplacer TOUTES les données actuelles${cloud.user ? ' (y compris celles de ton compte)' : ''} par ce fichier (${data.entries.length} jour(s), ${data.types.length} séance(s), ${data.exercises.length} exercice(s)) ?`,
-        )
-      )
-        return
-      await importBackup(data)
-      notify(`Import terminé : ${data.entries.length} jour(s).`)
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Fichier invalide.', true)
-    }
-  }
-
   return (
     <>
       <h2 className="section-title">Séances</h2>
       <p className="hint">
         Ce que tu coches dans la journée (Dos, Running, Yoga…). <b>Simple</b> : une case à
-        cocher. <b>Avec exercices</b> : tu coches ensuite les exercices faits, et tu peux noter
-        ta perf.
+        cocher. <b>Avec métriques</b> : tu notes la distance, la durée ou le dénivelé.{' '}
+        <b>Avec exercices</b> : tu coches ensuite les exercices faits, et tu peux noter ta perf.
       </p>
       <ul className="type-list">
         {types.map((t, i) => (
@@ -466,7 +472,7 @@ export function SettingsSections() {
             type={t}
             index={i}
             count={types.length}
-            byId={byId}
+            exercises={exercises}
             onChange={(patch) => update(t.id, patch)}
             onMove={(d) => move(i, d)}
             onRemove={() => remove(t)}
@@ -500,7 +506,44 @@ export function SettingsSections() {
           + Ajouter un exercice
         </button>
       )}
+    </>
+  )
+}
 
+/** Onglet Profil : sauvegarde et import des données. */
+export function DataSettings() {
+  const { exportBackup, importBackup } = useStore()
+  const cloud = useCloud()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [message, setMessage] = useState('')
+  const [isError, setIsError] = useState(false)
+  const notify = (text: string, error = false) => {
+    setMessage(text)
+    setIsError(error)
+  }
+  const doExport = () => {
+    downloadBackup(exportBackup())
+    notify('Sauvegarde téléchargée.')
+  }
+
+  const doImport = async (file: File) => {
+    try {
+      const data = parseBackup(await file.text())
+      if (
+        !confirm(
+          `Remplacer TOUTES les données actuelles${cloud.user ? ' (y compris celles de ton compte)' : ''} par ce fichier (${data.entries.length} jour(s), ${data.types.length} séance(s), ${data.exercises.length} exercice(s)) ?`,
+        )
+      )
+        return
+      await importBackup(data)
+      notify(`Import terminé : ${data.entries.length} jour(s).`)
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Fichier invalide.', true)
+    }
+  }
+
+  return (
+    <>
       <h2 className="section-title">Données</h2>
       <p className="hint">
         Tes données sont stockées sur cet appareil et fonctionnent hors ligne. Avec un
@@ -530,7 +573,9 @@ export function SettingsSections() {
           <pre>{EXAMPLE}</pre>
           <ul>
             <li>
-              <code>types</code> : les séances. <code>kind</code> : <code>simple</code> ou{' '}
+              <code>types</code> : les séances. <code>kind</code> : <code>simple</code>,{' '}
+              <code>metrics</code> (avec métriques : <code>metrics</code> parmi{' '}
+              <code>distance</code>, <code>duration</code>, <code>elevation</code>) ou{' '}
               <code>exercises</code> (avec exercices, listés dans <code>exerciseIds</code>).
             </li>
             <li>
@@ -542,7 +587,9 @@ export function SettingsSections() {
               faite (clé : <code>id</code> de la séance), avec les exercices faits (clé :{' '}
               <code>id</code> de l'exercice) : <code>sets</code> (lignes <code>count</code> ×{' '}
               <code>reps</code> × <code>kg</code>) ou <code>distanceKm</code> et{' '}
-              <code>durationMin</code> (minutes). Sur le jour : <code>weight</code> (kg) et{' '}
+              <code>durationMin</code> (minutes). Une séance avec métriques a un objet{' '}
+              <code>metrics</code> : <code>distanceKm</code>, <code>durationMin</code>,{' '}
+              <code>elevationM</code> (mètres). Sur le jour : <code>weight</code> (kg) et{' '}
               <code>note</code>. Tout est facultatif.
             </li>
           </ul>

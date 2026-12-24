@@ -42,6 +42,11 @@ body,
   min-height: 100%;
 }
 
+/* Pas de « page précédente » en balayant : le balayage horizontal change d'onglet (App.tsx) */
+html {
+  overscroll-behavior-x: none;
+}
+
 body {
   background: var(--bg);
   overscroll-behavior-y: none;

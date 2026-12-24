@@ -1,5 +1,6 @@
 import {
   MAX_LABEL,
+  SESSION_METRICS,
   type Entry,
   type Exercise,
   type ExerciseData,
@@ -60,18 +61,23 @@ const unique = (ids: string[]) => [...new Set(ids)]
  */
 export function normalizeType(t: RawType): SessionType {
   const base = { id: t.id, label: t.label, color: t.color }
+  const metrics = SESSION_METRICS.filter((m) => t.metrics?.includes(m))
+  // Une séance qui change de type garde ses réglages (exercices, mesures) pour un éventuel retour.
+  const extras = {
+    ...(metrics.length ? { metrics } : {}),
+    ...(t.exerciseIds?.length ? { exerciseIds: unique(t.exerciseIds) } : {}),
+  }
   switch (t.kind) {
     case 'exercises':
-      return { ...base, kind: 'exercises', exerciseIds: unique(t.exerciseIds ?? []) }
+      return { ...base, ...extras, kind: 'exercises', exerciseIds: unique(t.exerciseIds ?? []) }
+    case 'metrics':
+      return { ...base, ...extras, kind: 'metrics', metrics: metrics.length ? metrics : [...SESSION_METRICS] }
     case 'endurance':
       return { ...base, kind: 'exercises', exerciseIds: [typeExerciseId(t.id)] }
     case 'strength':
       return { ...base, kind: 'exercises', exerciseIds: unique((t.groups ?? []).map(nameId)) }
     default:
-      // Une séance repassée en « simple » garde ses exercices pour un éventuel retour.
-      return t.exerciseIds?.length
-        ? { ...base, kind: 'simple', exerciseIds: unique(t.exerciseIds) }
-        : { ...base, kind: 'simple' }
+      return { ...base, ...extras, kind: 'simple' }
   }
 }
 

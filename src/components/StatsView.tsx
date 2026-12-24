@@ -138,6 +138,43 @@ export function StatsView() {
       }
     })
     .filter((t) => t.count > 0)
+    .map((t) => ({ ...t, elev: 0 }))
+
+  // Séances « avec métriques » : totaux de l'année (distance, durée, dénivelé)
+  const metricSessions = types
+    .filter((t) => t.kind === 'metrics')
+    .map((t) => {
+      let count = 0
+      let km = 0
+      let min = 0
+      let elev = 0
+      let kmWithTime = 0
+      let minWithDist = 0
+      for (const e of yearEntries) {
+        const m = e.sessions[t.id]?.metrics
+        if (!m || !Object.keys(m).length) continue
+        count++
+        km += m.distanceKm ?? 0
+        min += m.durationMin ?? 0
+        elev += m.elevationM ?? 0
+        if (m.distanceKm && m.durationMin) {
+          kmWithTime += m.distanceKm
+          minWithDist += m.durationMin
+        }
+      }
+      return {
+        id: t.id,
+        label: t.label,
+        color: t.color,
+        count,
+        km,
+        min,
+        elev,
+        speed: minWithDist ? kmWithTime / (minWithDist / 60) : undefined,
+      }
+    })
+    .filter((t) => t.count > 0)
+  const totals = [...metricSessions, ...endurance]
 
   return (
     <section className="view">
@@ -268,11 +305,11 @@ export function StatsView() {
         </div>
       ))}
 
-      {endurance.length > 0 && (
+      {totals.length > 0 && (
         <>
           <h2 className="section-title">Endurance</h2>
           <div className="endurance">
-            {endurance.map((t) => (
+            {totals.map((t) => (
               <div
                 key={t.id}
                 className="endurance-card"
@@ -284,6 +321,7 @@ export function StatsView() {
                 </span>
                 {t.km > 0 && <span>{fmtNum(t.km)} km</span>}
                 {t.min > 0 && <span>{formatDuration(t.min)}</span>}
+                {t.elev > 0 && <span>{fmtNum(t.elev)} m D+</span>}
                 {t.speed && <span>{fmtNum(t.speed)} km/h moy.</span>}
               </div>
             ))}

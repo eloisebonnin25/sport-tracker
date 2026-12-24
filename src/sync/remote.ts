@@ -54,7 +54,7 @@ export function createRemote(client: SupabaseClient, userId: string): RemoteApi 
     async fetchTypes() {
       const { data, error } = await client
         .from('session_types')
-        .select('id,label,color,kind,groups,exercise_ids,position,updated_at,edited_at,deleted_at')
+        .select('id,label,color,kind,groups,exercise_ids,metrics,position,updated_at,edited_at,deleted_at')
         .order('position', { ascending: true })
         .order('id', { ascending: true })
       if (error) fail(error)

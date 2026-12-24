@@ -9,7 +9,7 @@ import {
   type ExerciseRecords,
   type Metric,
 } from '../records'
-import { fmtNum, formatDuration, formatPace, parseNum, speedKmh } from '../sessions'
+import { fmtNum, formatDuration, formatPace, parseNum, SESSION_METRIC_INFO, speedKmh } from '../sessions'
 import { useStore } from '../store'
 import {
   MAX_NOTE,
@@ -17,6 +17,8 @@ import {
   type Exercise,
   type ExerciseData,
   type SessionData,
+  type SessionMetric,
+  type SessionMetrics,
   type SessionType,
   type SetLine,
 } from '../types'
@@ -252,6 +254,43 @@ function SessionCard({
   )
 }
 
+/** Séance cochée « avec métriques » : distance, durée, dénivelé. */
+function MetricsCard({ date, type, data }: { date: string; type: SessionType; data: SessionData }) {
+  const { setSessionMetrics } = useStore()
+  const m = data.metrics ?? {}
+  const enabled = type.metrics?.length ? type.metrics : (Object.keys(SESSION_METRIC_INFO) as SessionMetric[])
+  const FIELD: Record<SessionMetric, keyof SessionMetrics> = {
+    distance: 'distanceKm',
+    duration: 'durationMin',
+    elevation: 'elevationM',
+  }
+  const speed = speedKmh({ distanceKm: m.distanceKm, durationMin: m.durationMin })
+  return (
+    <div className="session-card" style={{ '--cat': type.color } as CSSProperties}>
+      <div className="session-title">
+        <i className="dot" />
+        {type.label}
+      </div>
+      <div className="num-grid metrics-grid">
+        {enabled.map((k) => (
+          <NumberField
+            key={k}
+            label={SESSION_METRIC_INFO[k].label}
+            unit={SESSION_METRIC_INFO[k].unit}
+            max={SESSION_METRIC_INFO[k].max}
+            value={m[FIELD[k]]}
+            onChange={(v) => setSessionMetrics(date, type.id, clean({ ...m, [FIELD[k]]: v }))}
+          />
+        ))}
+      </div>
+      {speed !== undefined && (
+        <p className="computed">
+          ≈ {fmtNum(speed)} km/h · {formatPace(speed)}
+        </p>
+      )}
+    </div>
+  )
+}
 /** Édition d'une journée : séances cochées, exercices, poids, note. */
 export function EntryForm({ date }: { date: string }) {
   const { types, entries, getEntry, toggleSession, updateEntry } = useStore()
@@ -288,12 +327,13 @@ export function EntryForm({ date }: { date: string }) {
   }
 
   const toggle = (t: SessionType) => {
-    const exercisesDone = Object.keys(entry.sessions[t.id]?.exercises ?? {}).length
-    if (exercisesDone && !confirm(`Décocher « ${t.label} » et les exercices notés ?`)) return
+    const s = entry.sessions[t.id]
+    const noted = Object.keys(s?.exercises ?? {}).length + Object.keys(s?.metrics ?? {}).length
+    if (noted && !confirm(`Décocher « ${t.label} » et ce qui est noté dedans ?`)) return
     toggleSession(date, t.id)
   }
 
-  const active = types.filter((t) => t.id in entry.sessions && t.kind === 'exercises')
+  const active = types.filter((t) => t.id in entry.sessions && t.kind !== 'simple')
 
   return (
     <div className="entry-form">
@@ -316,15 +356,19 @@ export function EntryForm({ date }: { date: string }) {
         })}
       </div>
 
-      {active.map((t) => (
-        <SessionCard
-          key={t.id}
-          date={date}
-          type={t}
-          data={entry.sessions[t.id]}
-          records={records}
-        />
-      ))}
+      {active.map((t) =>
+        t.kind === 'metrics' ? (
+          <MetricsCard key={t.id} date={date} type={t} data={entry.sessions[t.id]} />
+        ) : (
+          <SessionCard
+            key={t.id}
+            date={date}
+            type={t}
+            data={entry.sessions[t.id]}
+            records={records}
+          />
+        ),
+      )}
 
       <label className="field">
         <span>Poids (kg)</span>

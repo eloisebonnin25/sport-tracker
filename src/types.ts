@@ -5,13 +5,19 @@
  *   commune (un exercice peut servir dans plusieurs séances). On les coche à leur tour
  *   et on peut noter la perf, selon le type d'exercice (musculation ou endurance).
  */
-export type SessionKind = 'simple' | 'exercises'
+/** Mesures notées sur une séance « avec métriques » (pas sur un exercice). */
+export type SessionMetric = 'distance' | 'duration' | 'elevation'
+export const SESSION_METRICS: SessionMetric[] = ['distance', 'duration', 'elevation']
+
+export type SessionKind = 'simple' | 'metrics' | 'exercises'
 
 export interface SessionType {
   id: string
   label: string
   color: string
   kind: SessionKind
+  /** Mesures proposées (kind = metrics). */
+  metrics?: SessionMetric[]
   /** Exercices proposés, dans l'ordre d'affichage (kind = exercises). */
   exerciseIds?: string[]
 }
@@ -40,8 +46,18 @@ export interface ExerciseData {
   durationMin?: number
 }
 
-/** Une séance cochée. Sans exercice coché = {}. */
+/** Valeurs notées d'une séance « avec métriques ». */
+export interface SessionMetrics {
+  distanceKm?: number
+  durationMin?: number
+  /** Dénivelé positif, en mètres. */
+  elevationM?: number
+}
+
+/** Une séance cochée. Sans rien de noté = {}. */
 export interface SessionData {
+  /** Séance avec métriques : distance, durée, dénivelé. */
+  metrics?: SessionMetrics
   /** exerciseId -> perf. Présence de la clé = exercice fait. */
   exercises?: Record<string, ExerciseData>
   /** Ancienne note par séance : plus saisie, conservée pour les données existantes. */
@@ -85,6 +101,7 @@ export interface RawType {
   kind: string
   groups?: string[]
   exerciseIds?: string[]
+  metrics?: string[]
 }
 
 export interface RawSessionData {
@@ -95,6 +112,8 @@ export interface RawSessionData {
   /** v2 : distance & durée au niveau de la séance. */
   durationMin?: number
   distanceKm?: number
+  /** v3 : métriques d'une séance « avec métriques ». */
+  metrics?: SessionMetrics
   note?: string
 }
 

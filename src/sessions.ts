@@ -5,12 +5,22 @@ import type {
   ExerciseKind,
   SessionData,
   SessionKind,
+  SessionMetric,
+  SessionMetrics,
   SessionType,
 } from './types'
 
-export const KINDS: Record<SessionKind, { label: string; help: string }> = {
-  simple: { label: 'Simple', help: 'une case à cocher' },
-  exercises: { label: 'Avec exercices', help: 'des exercices à cocher dedans' },
+/** Types de séance, dans l'ordre du sélecteur. */
+export const KINDS: Record<SessionKind, { label: string }> = {
+  simple: { label: 'Simple' },
+  metrics: { label: 'Avec métriques' },
+  exercises: { label: 'Avec exercices' },
+}
+
+export const SESSION_METRIC_INFO: Record<SessionMetric, { label: string; unit: string; max: number }> = {
+  distance: { label: 'Distance', unit: 'km', max: 1000 },
+  duration: { label: 'Durée', unit: 'min', max: 10000 },
+  elevation: { label: 'Dénivelé +', unit: 'm', max: 20000 },
 }
 
 export const EXERCISE_KINDS: Record<ExerciseKind, { label: string; help: string }> = {
@@ -53,6 +63,16 @@ export function formatPace(kmh: number): string {
   return `${m}'${String(s).padStart(2, '0')}/km`
 }
 
+/** « 10 km · 50 min · 120 m D+ » (ce qui est noté seulement). */
+export function metricsText(m?: SessionMetrics): string {
+  if (!m) return ''
+  const parts: string[] = []
+  if (m.distanceKm) parts.push(`${fmtNum(m.distanceKm)} km`)
+  if (m.durationMin) parts.push(formatDuration(m.durationMin))
+  if (m.elevationM) parts.push(`${fmtNum(m.elevationM)} m D+`)
+  return parts.join(' · ')
+}
+
 /** Exercices cochés d'une séance, dans l'ordre de la séance (exercices supprimés exclus). */
 export function doneExercises(
   type: SessionType,
@@ -72,6 +92,10 @@ export function summarize(
   data: SessionData,
   byId: Map<string, Exercise>,
 ): string[] {
+  if (type.kind === 'metrics') {
+    const text = metricsText(data.metrics)
+    return text ? [text] : []
+  }
   if (type.kind !== 'exercises') return []
   const names = doneExercises(type, data, byId).map(({ exercise, data: d }) =>
     exercise.kind === 'endurance' && d.distanceKm

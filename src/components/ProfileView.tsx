@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { NOT_CONFIRMED, useCloud, type SyncStatus } from '../cloud'
 import { PageHeader } from './PageHeader'
-import { SettingsSections } from './SettingsSections'
+import { DataSettings } from './SettingsSections'
 import { Sheet } from './Sheet'
 
 const SOON = [
@@ -298,7 +298,7 @@ function SignOutSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Page « Profil » : compte, synchronisation, séances, exercices, données, idées à venir. */
+/** Page « Profil » : compte, synchronisation, données, idées à venir. */
 export function ProfileView() {
   const cloud = useCloud()
   const [signingOut, setSigningOut] = useState(false)
@@ -394,7 +394,7 @@ export function ProfileView() {
       {body}
       {signingOut && <SignOutSheet onClose={() => setSigningOut(false)} />}
 
-      <SettingsSections />
+      <DataSettings />
 
       {cloud.user && !cloud.recovery && (
         <>

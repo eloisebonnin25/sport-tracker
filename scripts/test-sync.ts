@@ -414,6 +414,31 @@ await test('types : un type ajouté ailleurs n’est pas supprimé par un appare
   }
 })
 
+await test('séance avec métriques : type et mesures circulent entre appareils', async () => {
+  const s = new Server()
+  const a = new Device('A', s)
+  const b = new Device('B', s)
+  await a.link('u1')
+  await b.link('u1')
+  const rando: SessionType = {
+    id: 'rando',
+    label: 'Rando',
+    color: '#f59e0b',
+    kind: 'metrics',
+    metrics: ['distance', 'elevation'],
+  }
+  a.editTypes([...a.types, rando], at(5))
+  a.edit(
+    '2026-11-08',
+    { date: '2026-11-08', sessions: { rando: { metrics: { distanceKm: 12, elevationM: 650 } } } },
+    at(6),
+  )
+  await a.sync()
+  await b.sync()
+  assert.deepEqual(b.types.find((t) => t.id === 'rando'), rando)
+  assert.deepEqual(b.day('2026-11-08')?.sessions.rando, { metrics: { distanceKm: 12, elevationM: 650 } })
+})
+
 await test('exercices : ajout, renommage et suppression circulent entre appareils', async () => {
   const s = new Server()
   const a = new Device('A', s)

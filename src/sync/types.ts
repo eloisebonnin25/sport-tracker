@@ -59,6 +59,7 @@ export interface RemoteType {
   kind: string
   groups: string[]
   exercise_ids: string[] | null
+  metrics: string[] | null
   position: number
   updated_at: string
   edited_at: string
@@ -91,6 +92,7 @@ export interface TypeUpsert {
   kind: SessionKind
   groups: string[]
   exercise_ids: string[]
+  metrics: string[]
   position: number
   edited_at: string
   deleted_at: null

@@ -10,9 +10,11 @@ calendrier), stats. Fonctionne hors ligne, sur iPhone, Android et PC.
 Deux niveaux : **Séance > Exercices**.
 
 - **Séance** (`SessionType`, table `session_types`) : nom, couleur, ordre, type
-  - `simple` : on la coche ou pas ;
+  - `simple` : on la coche ou pas (type par défaut d'une nouvelle séance) ;
+  - `metrics` (avec métriques) : on la coche et on note distance, durée, dénivelé (au choix,
+    `metrics`) : c'est une mesure de la séance, pas d'un exercice ;
   - `exercises` (avec exercices) : on la coche, puis les exercices faits ; la séance liste les
-    exercices proposés (`exerciseIds`, ordre modifiable).
+    exercices proposés (`exerciseIds`, choisis dans la bibliothèque en touchant des bulles).
 - **Exercice** (`Exercise`, table `exercises`) : bibliothèque commune, un exercice peut être
   proposé dans plusieurs séances (ex. Tractions dans « Dos » et « Haut du corps »)
   - `strength` (musculation) : lignes séries × reps × charge, une ligne par série différente ;
@@ -224,7 +226,9 @@ npm test            # migration, records, et moteur de synchro avec un faux serv
   formats ; `src/migrate.ts` : reprise de la toute première base ; `src/sessions.ts` : affichage
 - `src/records.ts` : records par exercice (calculés)
 - `src/onboarding.ts` + `src/components/Onboarding.tsx` : accueil de première ouverture (choix des sports)
-- `src/components/*` : écrans (Aujourd'hui, Journal, Stats, Profil ; les réglages de séance et les données sont dans Profil)
+- `src/components/*` : écrans (Aujourd'hui, Journal, Stats, Séances, Profil). Séances : réglage des séances et des
+  exercices ; Profil : compte et données. Un balayage horizontal passe d'un onglet à l'autre
+  (`src/App.tsx`, désactivé dans les champs, fenêtres et zones qui défilent horizontalement)
 - `vite.config.ts` : configuration PWA (manifest + service worker, mise à jour auto)
 - `supabase/schema.sql` : tables, sécurité par ligne, droits, fonctions
 - `supabase/tests/rls.sql` : test d'isolation entre utilisateurs
