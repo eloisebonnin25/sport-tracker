@@ -35,10 +35,10 @@ export function beats(a: ExerciseLog, b: ExerciseLog): boolean {
 
 /** Toutes les perfs comptées, triées par date. */
 function scoredLogs(entries: Iterable<Entry>) {
-  const out: { date: string; log: ExerciseLog }[] = []
+  const out: { date: string; typeId: string; log: ExerciseLog }[] = []
   for (const e of entries) {
-    for (const s of Object.values(e.sessions)) {
-      for (const log of s.exercises ?? []) if (isScored(log)) out.push({ date: e.date, log })
+    for (const [typeId, s] of Object.entries(e.sessions)) {
+      for (const log of s.exercises ?? []) if (isScored(log)) out.push({ date: e.date, typeId, log })
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date))
@@ -60,21 +60,27 @@ export function bestByExercise(entries: Iterable<Entry>, before?: string) {
   return best
 }
 
-/** Jours où au moins un record a été battu (pas le tout premier essai d'un exercice). */
-export function recordDays(entries: Iterable<Entry>): Set<string> {
+/**
+ * Records battus (pas le tout premier essai d'un exercice) :
+ * jour → types de séance où c'est arrivé.
+ */
+export function recordDays(entries: Iterable<Entry>): Map<string, Set<string>> {
   const best = new Map<string, ExerciseLog>()
-  const days = new Set<string>()
+  const days = new Map<string, Set<string>>()
   const logs = scoredLogs(entries)
   // Les perfs d'un même jour sont comparées aux jours précédents seulement.
   for (let i = 0; i < logs.length; ) {
     const date = logs[i].date
-    const sameDay: ExerciseLog[] = []
-    while (i < logs.length && logs[i].date === date) sameDay.push(logs[i++].log)
-    for (const log of sameDay) {
+    const sameDay: typeof logs = []
+    while (i < logs.length && logs[i].date === date) sameDay.push(logs[i++])
+    for (const { typeId, log } of sameDay) {
       const prev = best.get(exerciseKey(log.name))
-      if (prev && beats(log, prev)) days.add(date)
+      if (prev && beats(log, prev)) {
+        if (!days.has(date)) days.set(date, new Set())
+        days.get(date)!.add(typeId)
+      }
     }
-    for (const log of sameDay) {
+    for (const { log } of sameDay) {
       const key = exerciseKey(log.name)
       const prev = best.get(key)
       if (!prev || beats(log, prev)) best.set(key, log)

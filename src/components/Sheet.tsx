@@ -1,6 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 const CLOSE_DISTANCE = 90
+/** Zone visible réduite d'au moins ça (px) = clavier ouvert. */
+const KEYBOARD_MIN = 120
 
 /**
  * Fenêtre qui monte du bas :
@@ -70,13 +73,19 @@ export function Sheet({
   }, [])
 
   // Suit la zone visible : le clavier la réduit, iOS peut aussi la décaler.
+  // Clavier fermé : la fenêtre se pose au-dessus de la barre d'onglets ; ouvert : au-dessus du clavier.
   useEffect(() => {
     const el = backdropRef.current
+    if (!el) return
     const vv = window.visualViewport
-    if (!el || !vv) return
+    if (!vv) {
+      el.classList.add('above-tabs')
+      return
+    }
     const update = () => {
       el.style.setProperty('--vv-top', `${vv.offsetTop}px`)
       el.style.setProperty('--vv-height', `${vv.height}px`)
+      el.classList.toggle('above-tabs', window.innerHeight - vv.height < KEYBOARD_MIN)
     }
     update()
     vv.addEventListener('resize', update)
@@ -127,10 +136,11 @@ export function Sheet({
     }
   }
 
-  return (
+  // Rendue directement dans <body> : rien dans la page (animation, défilement) ne peut la décaler.
+  return createPortal(
     <div
       ref={backdropRef}
-      className="sheet-backdrop"
+      className="sheet-backdrop above-tabs"
       onClick={dismissible ? onClose : undefined}
     >
       <div
@@ -156,6 +166,7 @@ export function Sheet({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

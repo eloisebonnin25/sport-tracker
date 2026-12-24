@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   formatLong,
   formatWeekday,
@@ -29,7 +30,7 @@ function MonthGrid({
 }: {
   keys: string[]
   today: string
-  prDays: Set<string>
+  prDays: Map<string, Set<string>>
   onPick: (key: string) => void
 }) {
   const { entries, types } = useStore()
@@ -115,27 +116,8 @@ export function JournalView() {
   const sessions = keys.filter((k) => hasSession(entries[k])).length
 
   return (
-    <section className="view">
+    <section className="view journal">
       <PageHeader eyebrow="Journal" title={`${monthName(month)} ${year}`} capitalize>
-        <button
-          type="button"
-          className="round-btn"
-          onClick={() => go(-1)}
-          aria-label="Mois précédent"
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          className="round-btn"
-          onClick={() => go(1)}
-          aria-label="Mois suivant"
-        >
-          ›
-        </button>
-      </PageHeader>
-
-      <div className="view-bar">
         <div className="seg view-switch" role="tablist" aria-label="Affichage">
           <button
             type="button"
@@ -156,20 +138,40 @@ export function JournalView() {
             Mois
           </button>
         </div>
-      </div>
+        <button
+          type="button"
+          className="round-btn"
+          onClick={() => go(-1)}
+          aria-label="Mois précédent"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          className="round-btn"
+          onClick={() => go(1)}
+          aria-label="Mois suivant"
+        >
+          ›
+        </button>
+      </PageHeader>
 
-      <div className="totals">
-        <span className="sessions-pill">
-          {sessions} jour{sessions > 1 ? 's' : ''} de sport
-        </span>
-        {totals
-          .filter((t) => t.count > 0)
-          .map((t) => (
-            <span key={t.id} className="total-chip" style={{ background: t.color }}>
-              {t.label} {t.count}
-            </span>
-          ))}
-      </div>
+      {/* Récap du mois toujours visible, posé sur la barre d'onglets (hors de la page qui défile). */}
+      {createPortal(
+        <div className="totals">
+          <span className="sessions-pill">
+            {sessions} jour{sessions > 1 ? 's' : ''} de sport
+          </span>
+          {totals
+            .filter((t) => t.count > 0)
+            .map((t) => (
+              <span key={t.id} className="total-chip" style={{ background: t.color }}>
+                {t.label} {t.count}
+              </span>
+            ))}
+        </div>,
+        document.body,
+      )}
 
       {mode === 'month' ? (
         <MonthGrid keys={keys} today={today} prDays={prDays} onPick={setEditing} />
@@ -201,10 +203,12 @@ export function JournalView() {
                           return (
                             <span key={t.id} className="tag" style={{ background: t.color }}>
                               {[t.label, ...details].join(' · ')}
+                              {prDays.get(k)?.has(t.id) && (
+                                <span aria-label=" : record battu"> 🏆</span>
+                              )}
                             </span>
                           )
                         })}
-                      {prDays.has(k) && <span className="tag pr-tag">🏆 Record</span>}
                     </span>
                     {e?.note && <span className="day-note">{e.note}</span>}
                   </span>

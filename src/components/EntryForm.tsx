@@ -158,7 +158,6 @@ export function EntryForm({ date }: { date: string }) {
         <input
           type="text"
           inputMode="decimal"
-          placeholder="Ex. 58,5"
           value={weightText}
           onChange={(e) => onWeight(e.target.value)}
         />
@@ -169,7 +168,6 @@ export function EntryForm({ date }: { date: string }) {
         <textarea
           rows={2}
           maxLength={MAX_NOTE}
-          placeholder="Commente ta journée : forme, ressenti, repos…"
           value={noteText}
           onChange={(e) => onNote(e.target.value)}
         />

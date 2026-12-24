@@ -96,8 +96,13 @@ export function ExerciseLogs({
           <option key={s} value={s} />
         ))}
       </datalist>
-      <button type="button" className="add-log" onClick={() => onChange([...logs, { name: '' }])}>
-        + Noter une perf <small>séries × reps × kg</small>
+      <button
+        type="button"
+        className="add-log"
+        aria-label="Ajouter un détail : exercice, séries, reps, charge"
+        onClick={() => onChange([...logs, { name: '' }])}
+      >
+        + Détail
       </button>
     </div>
   )

@@ -52,7 +52,9 @@ main {
 }
 .page-header h1 {
   margin: 0;
-  font-size: 1.35rem;
+  /* un peu plus petit sur les petits écrans : le Journal a titre + bascule + flèches */
+  font-size: clamp(1.15rem, 5.4vw, 1.35rem);
+  white-space: nowrap;
   line-height: 1.2;
   text-align: left;
 }
@@ -95,6 +97,7 @@ main {
   background: var(--card);
   border-top: 1px solid var(--line);
   padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  height: var(--tabbar-h);
 }
 .tabbar button {
   position: relative;
@@ -144,8 +147,10 @@ main {
 }
 
 /* Transition entre les pages : la nouvelle page glisse depuis le côté de son onglet */
+/* « backwards » et non « both » : une fois finie, l'animation ne laisse aucun transform,
+   qui ferait de la page le repère des éléments « fixed » (fenêtres, récap du journal). */
 .page-anim {
-  animation: page-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .page-anim.from-left {
   --from: -24px;
@@ -259,8 +264,8 @@ main {
 
 /* ---------- Journal ---------- */
 .page-header-actions .round-btn {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: var(--card);
@@ -274,11 +279,31 @@ main {
   background: var(--card);
 }
 
+/* Récap du mois (Journal) : une ligne fixe juste au-dessus de la barre d'onglets,
+   qui défile horizontalement s'il y a beaucoup de types. */
 .totals {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--tabbar-h);
+  z-index: 1;
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  margin: 4px 0 12px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+.totals > * {
+  flex: none;
+}
+/* place pour le récap sous le dernier jour */
+.journal {
+  padding-bottom: 44px;
 }
 .sessions-pill,
 .total-chip,
@@ -408,15 +433,7 @@ main {
   white-space: nowrap;
 }
 
-/* Vue « Mois » : calendrier classique, du lundi au dimanche */
-/* Bascule Liste / Mois : petite, et toujours visible sous l'en-tête pendant le défilement */
-.view-bar {
-  position: sticky;
-  top: calc(env(safe-area-inset-top) + var(--header-h));
-  z-index: 2;
-  padding: 2px 0 8px;
-  background: var(--bg);
-}
+/* Bascule Liste / Mois, dans l'en-tête entre le titre et les flèches */
 .seg.view-switch {
   display: inline-flex;
   gap: 2px;
@@ -424,9 +441,11 @@ main {
 }
 .seg.view-switch button {
   flex: none;
-  padding: 4px 14px;
+  padding: 5px 10px;
   font-size: 0.8rem;
 }
+
+/* Vue « Mois » : calendrier classique, du lundi au dimanche */
 .month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -514,6 +533,12 @@ main {
   justify-content: center;
   z-index: 10;
   touch-action: none; /* le fond ne défile pas */
+}
+/* Clavier fermé : la fenêtre se pose sur la barre d'onglets au lieu de passer dessous. */
+.sheet-backdrop.above-tabs .sheet {
+  margin-bottom: var(--tabbar-h);
+  padding-bottom: 16px;
+  max-height: calc(100% - var(--tabbar-h) - env(safe-area-inset-top) - 8px);
 }
 .sheet {
   width: 100%;
@@ -1169,19 +1194,14 @@ button.link {
   font-weight: 600;
 }
 .add-log {
-  align-self: flex-start;
-  padding: 8px 12px;
+  align-self: flex-end;
+  padding: 4px 10px;
   border-radius: 999px;
-  border: 1px dashed var(--cat);
+  border: 1px solid var(--line);
   background: transparent;
-  color: var(--text);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-.add-log small {
-  margin-left: 4px;
-  font-weight: 400;
   color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 /* ---------- Stats : endurance ---------- */

@@ -60,7 +60,10 @@ test('record de chaque exercice (égalité : le premier jour garde le record)', 
 })
 
 test('jours de record battu : ni égalité, ni premier essai', () => {
-  assert.deepEqual([...recordDays(history)], ['2026-12-10'])
+  assert.deepEqual(
+    [...recordDays(history)].map(([date, types]) => [date, [...types]]),
+    [['2026-12-10', ['salle']]],
+  )
 })
 
 test('affichage d’une perf', () => {

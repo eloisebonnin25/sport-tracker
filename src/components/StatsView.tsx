@@ -132,7 +132,7 @@ export function StatsView() {
         </div>
       </div>
 
-      <h2 className="section-title">🏆 Records</h2>
+      <h2 className="section-title">Meilleures perfs</h2>
       {records.length ? (
         <ul className="records">
           {records.map((r) => (
@@ -145,8 +145,8 @@ export function StatsView() {
         </ul>
       ) : (
         <p className="empty">
-          Note tes perfs (séries × reps × kg) dans une séance détaillée : tes records
-          apparaîtront ici.
+          Ajoute un détail (exercice, séries × reps × kg) à une séance détaillée : ta
+          meilleure perf par exercice apparaîtra ici.
         </p>
       )}
 
