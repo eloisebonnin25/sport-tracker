@@ -59,6 +59,8 @@ export function formatPace(d: SessionData): string | undefined {
 export function summarize(type: SessionType, data: SessionData): string[] {
   const parts: string[] = []
   if (type.kind === 'strength' && data.groups?.length) parts.push(data.groups.join(', '))
+  const perfs = data.exercises?.filter((l) => l.name.trim()).length ?? 0
+  if (perfs) parts.push(`${perfs} perf${perfs > 1 ? 's' : ''}`)
   if (type.kind === 'endurance') {
     if (data.distanceKm) parts.push(`${fmtNum(data.distanceKm)} km`)
     if (data.durationMin) parts.push(formatDuration(data.durationMin))

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fmtNum, formatPace, hasDistance, parseNum, speedKmh } from '../sessions'
 import { useStore } from '../store'
 import { MAX_NOTE, MAX_WEIGHT, type SessionData, type SessionType } from '../types'
+import { ExerciseLogs } from './ExerciseLogs'
 import { NumberField } from './NumberField'
 
 /** Détails facultatifs d'une séance cochée, selon son modèle. */
@@ -56,6 +57,15 @@ function SessionCard({
         ) : (
           <p className="hint">Ajoute des sous-cases dans Profil → Types de séance.</p>
         ))}
+
+      {type.kind === 'strength' && (
+        <ExerciseLogs
+          date={date}
+          type={type}
+          logs={data.exercises ?? []}
+          onChange={(exercises) => patch({ exercises: exercises.length ? exercises : undefined })}
+        />
+      )}
 
       {hasDistance(type.kind) && (
         <div className="num-grid">

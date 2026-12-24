@@ -33,7 +33,11 @@ const fmtWeekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
 const fmtMonth = new Intl.DateTimeFormat('fr-FR', { month: 'long' })
 const fmtMonthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' })
 
+const fmtShort = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+
 export const formatLong = (key: string) => fmtLong.format(fromKey(key))
+/** « 12 déc. 2026 » */
+export const formatShort = (key: string) => fmtShort.format(fromKey(key))
 export const formatWeekday = (key: string) => fmtWeekday.format(fromKey(key))
 export const monthName = (month: number) => fmtMonth.format(new Date(2000, month, 1))
 export const monthNameShort = (month: number) =>

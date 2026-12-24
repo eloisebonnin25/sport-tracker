@@ -7,6 +7,7 @@ import {
   monthName,
   useTodayKey,
 } from '../dates'
+import { recordDays } from '../records'
 import { fmtNum, hasSession, summarize } from '../sessions'
 import { useStore } from '../store'
 import { EntryForm } from './EntryForm'
@@ -23,10 +24,12 @@ const MAX_TAGS = 3
 function MonthGrid({
   keys,
   today,
+  prDays,
   onPick,
 }: {
   keys: string[]
   today: string
+  prDays: Set<string>
   onPick: (key: string) => void
 }) {
   const { entries, types } = useStore()
@@ -56,7 +59,10 @@ function MonthGrid({
             onClick={() => onPick(k)}
             aria-label={formatLong(k)}
           >
-            <span className="mg-num">{fromKey(k).getDate()}</span>
+            <span className="mg-top">
+              <span className="mg-num">{fromKey(k).getDate()}</span>
+              {prDays.has(k) && <span aria-label="Record">🏆</span>}
+            </span>
             {done.slice(0, MAX_TAGS).map((t) => (
               <span key={t.id} className="mg-tag" style={{ background: t.color }}>
                 {t.label}
@@ -85,6 +91,7 @@ export function JournalView() {
   const todayRef = useRef<HTMLButtonElement | null>(null)
 
   const keys = useMemo(() => monthKeys(year, month), [year, month])
+  const prDays = useMemo(() => recordDays(Object.values(entries)), [entries])
 
   const setMode = (next: Mode) => {
     setModeState(next)
@@ -165,7 +172,7 @@ export function JournalView() {
       </div>
 
       {mode === 'month' ? (
-        <MonthGrid keys={keys} today={today} onPick={setEditing} />
+        <MonthGrid keys={keys} today={today} prDays={prDays} onPick={setEditing} />
       ) : (
         <ul className="day-list">
           {keys.map((k) => {
@@ -197,6 +204,7 @@ export function JournalView() {
                             </span>
                           )
                         })}
+                      {prDays.has(k) && <span className="tag pr-tag">🏆 Record</span>}
                     </span>
                     {e?.note && <span className="day-note">{e.note}</span>}
                   </span>

@@ -8,7 +8,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { fromKey, monthNameShort, useTodayKey } from '../dates'
+import { formatShort, fromKey, monthNameShort, useTodayKey } from '../dates'
+import { bestByExercise, exerciseKey, formatLog } from '../records'
 import { fmtNum, formatDuration, hasSession } from '../sessions'
 import { useStore } from '../store'
 import { PageHeader } from './PageHeader'
@@ -50,6 +51,15 @@ export function StatsView() {
     return { ...t, byMonth, total: byMonth.reduce((a, b) => a + b, 0) }
   })
   const grand = perType.reduce((a, t) => a + t.total, 0)
+
+  // Records de tous les temps (pas seulement l'année choisie), par ordre alphabétique.
+  const records = useMemo(
+    () =>
+      [...bestByExercise(Object.values(entries)).values()].sort((a, b) =>
+        a.log.name.trim().localeCompare(b.log.name.trim(), 'fr', { sensitivity: 'base' }),
+      ),
+    [entries],
+  )
   const sessionDays = yearEntries.filter((e) => hasSession(e)).length
 
   // Sous-cases les plus cochées, pour chaque type « détaillée »
@@ -121,6 +131,24 @@ export function StatsView() {
           <span>séance{grand > 1 ? 's' : ''}</span>
         </div>
       </div>
+
+      <h2 className="section-title">🏆 Records</h2>
+      {records.length ? (
+        <ul className="records">
+          {records.map((r) => (
+            <li key={exerciseKey(r.log.name)}>
+              <span className="record-name">{r.log.name.trim()}</span>
+              <span className="record-value">{formatLog(r.log)}</span>
+              <small>{formatShort(r.date)}</small>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty">
+          Note tes perfs (séries × reps × kg) dans une séance détaillée : tes records
+          apparaîtront ici.
+        </p>
+      )}
 
       <h2 className="section-title">Poids</h2>
       {weights.length >= 2 ? (

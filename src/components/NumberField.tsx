@@ -10,7 +10,7 @@ export function NumberField({
   max = 100000,
 }: {
   label: string
-  unit: string
+  unit?: string
   value?: number
   onChange: (v: number | undefined) => void
   max?: number
@@ -34,7 +34,7 @@ export function NumberField({
   return (
     <label className="num-field">
       <span>
-        {label} <small>({unit})</small>
+        {label} {unit && <small>({unit})</small>}
       </span>
       <input
         type="text"

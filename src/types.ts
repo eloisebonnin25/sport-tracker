@@ -13,16 +13,25 @@ export interface SessionType {
   groups?: string[]
 }
 
+/** Une perf notée pendant une séance détaillée : tout est facultatif sauf le nom. */
+export interface ExerciseLog {
+  name: string
+  sets?: number
+  reps?: number
+  kg?: number
+}
+
 /** Détails facultatifs d'une séance. Une séance cochée sans détail = {}. */
 export interface SessionData {
   /** Sous-cases cochées (kind = strength). */
   groups?: string[]
+  /** Perfs (séries × reps × kg) notées pour cette séance (kind = strength) : base des records. */
+  exercises?: ExerciseLog[]
   /** Distance & durée (kind = endurance) : la vitesse est calculée. */
   durationMin?: number
   distanceKm?: number
   /** Ancienne note par séance : plus saisie, conservée pour les données existantes. */
   note?: string
-  // Étape suivante : exercises?: { name; sets: { reps; weightKg }[] }[]
 }
 
 /** Une journée. N'existe que si au moins une info est renseignée. */

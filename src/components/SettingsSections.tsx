@@ -38,7 +38,10 @@ const EXAMPLE = `{
     {
       "date": "2027-01-14",
       "sessions": {
-        "salle": { "groups": ["Dos"] },
+        "salle": {
+          "groups": ["Dos"],
+          "exercises": [{ "name": "Tractions", "sets": 3, "reps": 8, "kg": 5 }]
+        },
         "velo": { "distanceKm": 22.5, "durationMin": 55 }
       },
       "weight": 58.4,
@@ -125,6 +128,23 @@ function parseBackup(text: string): BackupFile {
     dates.add(e.date)
     if (typeof e.sessions !== 'object' || e.sessions === null || Array.isArray(e.sessions))
       throw new Error(`Le jour ${e.date} : "sessions" doit être un objet.`)
+    for (const s of Object.values(e.sessions)) {
+      const ex: unknown = s?.exercises
+      if (
+        ex !== undefined &&
+        !(
+          Array.isArray(ex) &&
+          ex.every(
+            (l) =>
+              isStr(l?.name) &&
+              ['sets', 'reps', 'kg'].every((k) => l[k] === undefined || typeof l[k] === 'number'),
+          )
+        )
+      )
+        throw new Error(
+          `Le jour ${e.date} : "exercises" doit être une liste de { name, sets, reps, kg }.`,
+        )
+    }
   }
   return { ...(data as unknown as BackupFile), types: normalizeTypes(types) }
 }
@@ -380,6 +400,8 @@ export function SettingsSections() {
             </li>
             <li>
               Dans une séance : <code>groups</code> (sous-cases cochées),{' '}
+              <code>exercises</code> (perfs : <code>name</code>, <code>sets</code>,{' '}
+              <code>reps</code>, <code>kg</code>),{' '}
               <code>distanceKm</code> et <code>durationMin</code> (minutes). Sur le jour :{' '}
               <code>weight</code> (kg) et <code>note</code>. Tout est facultatif.
             </li>
