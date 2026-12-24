@@ -2,7 +2,7 @@
 
 PWA (web app installable) pour suivre ses séances de sport : types de séance
 personnalisables (simple, distance & durée, détaillée avec sous-cases), poids, note du jour, journal
-mensuel (liste ou calendrier), stats. Fonctionne hors ligne, sur iPhone, Android et PC.
+continu (jours ou calendrier), stats. Fonctionne hors ligne, sur iPhone, Android et PC.
 
 - App en ligne : https://eloisebonnin25.github.io/sport-tracker/
 - Code : https://github.com/eloisebonnin25/sport-tracker

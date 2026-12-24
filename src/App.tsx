@@ -24,11 +24,14 @@ function Shell() {
   const [tab, setTabState] = useState<Tab>('today')
   // Sens de la transition : la page arrive de la droite si l'onglet est plus loin.
   const [forward, setForward] = useState(true)
+  // Incrémenté quand on touche à nouveau l'onglet Journal : il revient à aujourd'hui.
+  const [journalToday, setJournalToday] = useState(0)
 
   // Changer d'onglet repart toujours en haut de page.
   const setTab = (next: Tab) => {
     if (next === tab) {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      if (next === 'journal') setJournalToday((n) => n + 1)
+      else window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
     setForward(TABS.findIndex((t) => t.id === next) > TABS.findIndex((t) => t.id === tab))
@@ -53,7 +56,7 @@ function Shell() {
         {/* key : la page est remontée à chaque changement d'onglet, ce qui rejoue l'animation d'entrée */}
         <div key={tab} className={`page-anim ${forward ? 'from-right' : 'from-left'}`}>
           {tab === 'today' && <TodayView />}
-          {tab === 'journal' && <JournalView />}
+          {tab === 'journal' && <JournalView todaySignal={journalToday} />}
           {tab === 'stats' && <StatsView />}
           {tab === 'profile' && <ProfileView />}
         </div>

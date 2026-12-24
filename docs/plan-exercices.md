@@ -32,11 +32,13 @@ Rien à remplir obligatoirement : cocher l'exercice suffit.
 
 ## Étapes
 
-1. **Journal continu** (interface seule, sans changer les données).
-   - Liste : défilement infini vers le passé et le futur ; le titre et le récap du bas
-     suivent le mois affiché (mois majoritaire à l'écran).
-   - Mois : glisser vers le haut / le bas = mois suivant / précédent.
-   - Retirer les flèches ‹ › ; le titre devient un sélecteur de mois (appui → choix du mois).
+1. **Journal continu** (interface seule, sans changer les données). _Fait._
+   - Jours (ex-« Liste ») : défilement infini vers le passé et le futur ; le titre et le
+     récap du bas suivent le mois affiché (mois majoritaire à l'écran).
+   - Mois : glisser vers le haut / le bas (ou molette sur PC) = mois suivant / précédent.
+   - Flèches ‹ › retirées ; le titre devient un sélecteur de mois (appui → liste des mois) ;
+     la bascule Jours / Mois prend leur place en haut à droite.
+   - Nouvel appui sur l'onglet Journal : retour à aujourd'hui (jour au milieu, ou mois en cours).
 2. **Bibliothèque d'exercices + synchro**.
    - Type `Exercise`, stockage IndexedDB (clé `exercises` du magasin `meta`, schéma inchangé).
    - Table Supabase `exercises` (comme `session_types` : RLS, `edited_at`, pierres tombales),

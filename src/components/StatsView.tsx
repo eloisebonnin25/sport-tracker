@@ -132,7 +132,7 @@ export function StatsView() {
         </div>
       </div>
 
-      <h2 className="section-title">Meilleures perfs</h2>
+      <h2 className="section-title">Performances</h2>
       {records.length ? (
         <ul className="records">
           {records.map((r) => (

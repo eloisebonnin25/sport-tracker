@@ -52,7 +52,7 @@ main {
 }
 .page-header h1 {
   margin: 0;
-  /* un peu plus petit sur les petits écrans : le Journal a titre + bascule + flèches */
+  /* un peu plus petit sur les petits écrans : le Journal a titre + bascule */
   font-size: clamp(1.15rem, 5.4vw, 1.35rem);
   white-space: nowrap;
   line-height: 1.2;
@@ -263,14 +263,25 @@ main {
 }
 
 /* ---------- Journal ---------- */
-.page-header-actions .round-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--card);
-  font-size: 1.3rem;
-  line-height: 1;
+/* Titre = sélecteur de mois : un <select> invisible posé dessus ouvre la liste native. */
+.page-header h1 {
+  position: relative;
+}
+.title-caret {
+  margin-left: 6px;
+  font-size: 0.65em;
+  color: var(--muted);
+  vertical-align: 0.15em;
+}
+.title-picker {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  border: 0;
+  /* 16px : sous cette taille, iOS zoome sur le champ à l'ouverture */
+  font-size: 16px;
+  cursor: pointer;
 }
 .page-header-actions select {
   padding: 8px 10px;
@@ -355,10 +366,27 @@ main {
   font-size: 0.75rem;
 }
 
+/* Vue « Jours » : liste continue, un bloc par mois */
+.months,
 .day-list {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.month-block {
+  scroll-margin-top: calc(env(safe-area-inset-top) + var(--header-h));
+}
+.month-sep {
+  margin: 20px 0 6px;
+  padding: 0 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.month-block:first-child .month-sep {
+  margin-top: 4px;
 }
 .day-row {
   width: 100%;
@@ -433,7 +461,7 @@ main {
   white-space: nowrap;
 }
 
-/* Bascule Liste / Mois, dans l'en-tête entre le titre et les flèches */
+/* Bascule Jours / Mois, en haut à droite de l'en-tête */
 .seg.view-switch {
   display: inline-flex;
   gap: 2px;
@@ -445,7 +473,42 @@ main {
   font-size: 0.8rem;
 }
 
-/* Vue « Mois » : calendrier classique, du lundi au dimanche */
+/* Vue « Mois » : calendrier classique, du lundi au dimanche.
+   Le glissement vertical change de mois : la page ne défile pas sous le doigt. */
+.month-swipe {
+  touch-action: none;
+  /* toute la hauteur libre jusqu'au récap : on peut aussi glisser sous la grille
+     (128px = marges basses de main et du journal, voir plus haut) */
+  min-height: calc(
+    100dvh - env(safe-area-inset-top) - var(--header-h) - 4px - 128px - env(safe-area-inset-bottom)
+  );
+}
+.month-anim.from-below {
+  --from-y: 28px;
+}
+.month-anim.from-above {
+  --from-y: -28px;
+}
+.month-anim.from-below,
+.month-anim.from-above {
+  animation: month-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes month-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from-y));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .month-anim.from-below,
+  .month-anim.from-above {
+    animation: none;
+  }
+}
 .month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

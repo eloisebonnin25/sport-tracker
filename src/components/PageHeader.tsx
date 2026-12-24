@@ -10,7 +10,7 @@ export function PageHeader({
   capitalize,
   children,
 }: {
-  title: string
+  title: ReactNode
   eyebrow?: string
   capitalize?: boolean
   children?: ReactNode

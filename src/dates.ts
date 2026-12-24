@@ -24,6 +24,16 @@ export function monthKeys(year: number, month: number): string[] {
   )
 }
 
+/** Mois numérotés en continu (année × 12 + mois) : facile à comparer et à décaler. */
+export const monthIndex = (key: string) => {
+  const d = fromKey(key)
+  return d.getFullYear() * 12 + d.getMonth()
+}
+export const splitMonth = (index: number) => ({
+  year: Math.floor(index / 12),
+  month: ((index % 12) + 12) % 12,
+})
+
 const fmtLong = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
   day: 'numeric',
