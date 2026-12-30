@@ -92,7 +92,7 @@ New repository secret**, deux secrets :
 | `SUPABASE_URL` | l'URL du projet |
 | `SUPABASE_ANON_KEY` | la clé `anon` |
 
-La tâche `.github/workflows/keepalive.yml` contacte alors la base tous les 3 jours pour
+La tâche `.github/workflows/keepalive.yml` contacte alors la base tous les jours pour
 éviter la mise en pause du projet gratuit (7 jours sans activité).
 
 ## Où voir et gérer ta base

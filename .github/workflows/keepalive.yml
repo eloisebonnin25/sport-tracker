@@ -1,12 +1,12 @@
 name: Garder Supabase éveillé
 
 # Un projet Supabase gratuit est mis en pause après ~7 jours sans requête.
-# Cette tâche appelle une fonction publique sans données (ping) tous les 3 jours.
+# Cette tâche appelle une fonction publique sans données (ping) tous les jours (elle enregistre une date dans une table à part).
 # Sans les secrets ci-dessous, elle ne fait rien.
 
 on:
   schedule:
-    - cron: '17 6 */3 * *'
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions: {}

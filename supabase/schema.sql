@@ -184,13 +184,28 @@ grant execute on function public.delete_my_account() to authenticated;
 -- ---------- Ping (garde le projet gratuit « éveillé ») ----------
 -- Appelé régulièrement par une tâche GitHub : ne renvoie aucune donnée.
 
+-- Une simple réponse « ok » ne suffit pas toujours à Supabase pour juger le projet actif :
+-- la fonction écrit donc une ligne (toujours la même) dans une table à part.
+-- Rien de sensible : une date, aucune donnée de l'app, aucune lecture possible depuis l'extérieur.
+create table if not exists public.keepalive (
+  id        int         primary key check (id = 1),
+  pinged_at timestamptz not null default now()
+);
+alter table public.keepalive enable row level security;
+revoke all on public.keepalive from anon, authenticated;
+
 create or replace function public.ping()
 returns text
 language sql
-stable
+volatile
+security definer
 set search_path = ''
 as $$
+  insert into public.keepalive (id, pinged_at) values (1, now())
+  on conflict (id) do update set pinged_at = excluded.pinged_at;
   select 'ok'::text;
 $$;
+
+revoke all on function public.ping() from public;
 
 grant execute on function public.ping() to anon, authenticated;

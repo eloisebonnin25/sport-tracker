@@ -61,7 +61,7 @@ Brevo (SMTP) ──► envoie les e-mails de confirmation / mot de passe oublié
 | Clé publique (`anon` / publishable) | Supabase → Project Settings → API Keys | publique par conception, sans danger seule |
 | E-mails (confirmation, mot de passe oublié) | Brevo, compte créé avec l'e-mail perso | adresse expéditrice : voir Supabase → SMTP Settings (non écrite ici : dépôt public) |
 | Branchement Brevo ↔ Supabase | Supabase → Notifications → Emails → SMTP Settings | clé SMTP stockée là et dans le gestionnaire de mots de passe |
-| Éveil du projet gratuit | `.github/workflows/keepalive.yml` | appelle la base tous les 3 jours |
+| Éveil du projet gratuit | `.github/workflows/keepalive.yml` | appelle la base tous les jours |
 
 ### Secrets : où ils vivent (jamais dans le dépôt)
 
@@ -142,11 +142,14 @@ Guide :
 
 ### Pause du projet gratuit et `keepalive`
 
-Supabase met un projet gratuit **en pause après 7 jours sans aucune requête**. Pendant la pause,
+Supabase met un projet gratuit **en pause après 7 jours sans activité suffisante** (critère interne à Supabase, non documenté précisément ; utiliser l'app compte aussi). Pendant la pause,
 la synchro et la connexion ne marchent plus (l'app locale continue de fonctionner).
 
 - Le workflow `.github/workflows/keepalive.yml` appelle la fonction `ping` de la base **tous les
-  3 jours** (06:17 UTC). `ping` répond `ok` et ne lit aucune donnée.
+  jours** (06:17 UTC). `ping` écrit une date dans la table `keepalive` (une seule ligne, rien de
+  sensible) : une simple réponse « ok » n'a pas suffi à Supabase pour juger le projet actif
+  (e-mail d'avertissement reçu le 30/12/2026). Après modification de `schema.sql`, le relancer
+  dans le SQL Editor.
 - Il ne tourne qu'une fois fusionné sur `main` et si les secrets `SUPABASE_URL` et
   `SUPABASE_ANON_KEY` existent.
 - Sur un dépôt public, GitHub **désactive les tâches planifiées après 60 jours sans activité**
