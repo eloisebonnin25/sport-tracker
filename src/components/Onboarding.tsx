@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import logo from '../assets/logo.png'
 import { buildStart, SPORTS, type SportId } from '../onboarding'
 import { useStore } from '../store'
 import { Sheet } from './Sheet'
@@ -22,6 +23,7 @@ export function Onboarding({ onLogin }: { onLogin: () => void }) {
       closeLabel="Passer"
       dismissible={false}
     >
+      <img className="welcome-logo" src={logo} alt="" />
       <p className="hint sheet-intro">
         Quels sports pratiques-tu ? Coche-en autant que tu veux : tu pourras tout modifier
         ensuite dans Profil.

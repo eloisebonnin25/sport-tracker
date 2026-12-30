@@ -1,3 +1,4 @@
+import logo from '../assets/logo.png'
 import { formatLong, fromKey, useTodayKey } from '../dates'
 import { hasSession } from '../sessions'
 import { useStore } from '../store'
@@ -19,7 +20,9 @@ export function TodayView() {
 
   return (
     <section className="view">
-      <PageHeader eyebrow="Aujourd'hui" title={formatLong(today)} capitalize />
+      <PageHeader eyebrow="Aujourd'hui" title={formatLong(today)} capitalize>
+        <img className="app-logo" src={logo} alt="Suivi Sport" />
+      </PageHeader>
 
       {/* key : réinitialise les champs si le jour change */}
       <EntryForm key={today} date={today} />
